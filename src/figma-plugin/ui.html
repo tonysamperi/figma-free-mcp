@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/>
+        <title>Figma Free MCP</title>
+        <link rel="stylesheet" href="./ui.css"/>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <div class="header-text">
+                    <h1>Figma Free MCP</h1>
+                </div>
+                <span id="connection-indicator"
+                      class="connection-indicator disconnected"
+                      role="status"
+                      aria-label="Disconnected"
+                      title="Disconnected"></span>
+            </div>
+
+            <main>
+                <div class="section">
+                    <div id="port-container" class="port-row">
+                        <span class="port-label">WebSocket port</span>
+                        <div class="port-value-group">
+                            <span id="port-value">3055</span>
+                            <button id="btn-edit-port"
+                                    class="port-edit-button"
+                                    type="button"
+                                    aria-label="Edit WebSocket port"
+                                    aria-haspopup="dialog"
+                                    aria-controls="port-dialog"
+                                    title="Edit WebSocket port">✎</button>
+                        </div>
+                    </div>
+
+                    <div id="connected-details" class="connected-details hidden" aria-live="polite">
+                        <div class="connection-detail">
+                            <span class="connection-detail-label">Status</span>
+                            <span id="connected-status" class="connected-status">Connected</span>
+                        </div>
+                        <div class="connection-detail">
+                            <span class="connection-detail-label">WebSocket port</span>
+                            <span id="connected-port-value"></span>
+                        </div>
+                        <div class="connection-detail">
+                            <span class="connection-detail-label">Channel</span>
+                            <span id="connected-channel-value" class="channel-value"></span>
+                        </div>
+                    </div>
+                    <p class="connected-notice">Don't close this window</p>
+
+                    <div class="connect-button-container">
+                        <button id="btn-connect"
+                                class="primary connect-button">
+                            Connect
+                        </button>
+                    </div>
+
+                    <dialog id="port-dialog" class="port-dialog">
+                        <form id="port-form">
+                            <h2>WebSocket port</h2>
+                            <label for="port">Port (1024–65535)</label>
+                            <input type="number"
+                                   id="port"
+                                   placeholder="3055"
+                                   value="3055"
+                                   min="1024"
+                                   max="65535"
+                                   required/>
+                            <p id="port-error" class="port-error" aria-live="polite"></p>
+                            <div class="dialog-actions">
+                                <button id="btn-cancel-port" class="secondary" type="button">Cancel</button>
+                                <button class="primary" type="submit">Save</button>
+                            </div>
+                        </form>
+                    </dialog>
+                </div>
+
+                <!-- Add Progress Bar Section -->
+                <div id="progress-container"
+                     class="section hidden">
+                    <h2>Operation Progress</h2>
+                    <div id="progress-message">No operation in progress</div>
+                    <div class="progress-track">
+                        <div
+                                id="progress-bar"
+                                class="progress-bar"
+                        ></div>
+                    </div>
+                    <div class="progress-meta">
+                        <div id="progress-status">Not started</div>
+                        <div id="progress-percentage">0%</div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <script src="./ui.js"></script>
+    </body>
+</html>

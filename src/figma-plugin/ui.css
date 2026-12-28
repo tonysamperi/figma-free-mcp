@@ -1,0 +1,368 @@
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 20px;
+    color: #e0e0e0;
+    background-color: #1e1e1e;
+}
+
+.container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+h1 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #ffffff;
+}
+
+h2 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 20px;
+    margin-bottom: 8px;
+    color: #ffffff;
+}
+
+button {
+    background-color: #278000;
+    border: none;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.2s;
+}
+
+button:hover {
+    background-color: #369f00;
+}
+
+button.secondary {
+    background-color: #3d3d3d;
+    color: #e0e0e0;
+}
+
+button.secondary:hover {
+    background-color: #4d4d4d;
+}
+
+button:disabled {
+    background-color: #333333;
+    color: #666666;
+    cursor: not-allowed;
+}
+
+input {
+    border: 1px solid #444444;
+    border-radius: 4px;
+    padding: 8px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    width: 100%;
+    box-sizing: border-box;
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+}
+
+label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #cccccc;
+}
+
+.toggle-container {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 40px;
+    height: 20px;
+    margin-right: 8px;
+}
+
+.toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    margin: 0;
+}
+
+.toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #444444;
+    transition: 0.4s;
+    border-radius: 20px;
+}
+
+.toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 16px;
+    width: 16px;
+    left: 2px;
+    bottom: 2px;
+    background-color: white;
+    transition: 0.4s;
+    border-radius: 50%;
+}
+
+input:checked + .toggle-slider {
+    background-color: #18a0fb;
+}
+
+input:checked + .toggle-slider:before {
+    transform: translateX(20px);
+}
+
+.section {
+    margin-bottom: 24px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.logo {
+    width: 50px;
+    height: 50px;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.header-text {
+    margin-left: 0;
+}
+
+.header-text h1 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.header-text p {
+    margin: 4px 0 0 0;
+    font-size: 12px;
+    color: #999999;
+}
+
+.connection-indicator {
+    width: 10px;
+    height: 10px;
+    margin-left: auto;
+    border-radius: 50%;
+}
+
+.connection-indicator.connected {
+    background-color: #4ade80;
+    box-shadow: 0 0 8px #4ade8070;
+}
+
+.connection-indicator.disconnected {
+    background-color: #ff6b6b;
+    box-shadow: 0 0 8px #ff6b6b70;
+}
+
+.port-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px;
+    border: 1px solid #444444;
+    border-radius: 6px;
+    background-color: #2d2d2d;
+}
+
+.connected-details {
+    padding: 12px;
+    border: 1px solid #444444;
+    border-radius: 6px;
+    background-color: #2d2d2d;
+}
+
+.connection-detail {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+}
+
+.connection-detail + .connection-detail {
+    margin-top: 12px;
+}
+
+.connection-detail-label {
+    color: #cccccc;
+}
+
+.connected-status {
+    color: #4ade80;
+}
+
+.connected-notice {
+    margin: 12px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid #444444;
+    color: #999999;
+    font-size: 12px;
+    text-align: center;
+}
+
+.connect-button-container {
+    margin-top: 16px;
+}
+
+.connect-button {
+    width: 100%;
+}
+
+.channel-value {
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+.port-label {
+    color: #cccccc;
+    font-size: 13px;
+}
+
+.port-value-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.port-edit-button {
+    margin: 0;
+    padding: 4px 6px;
+    background: transparent;
+    color: #bbbbbb;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.port-edit-button:hover {
+    background: #444444;
+    color: #ffffff;
+}
+
+.port-edit-button:disabled {
+    background: transparent;
+    color: #666666;
+}
+
+.port-dialog {
+    width: calc(100% - 48px);
+    max-width: 280px;
+    padding: 16px;
+    border: 1px solid #444444;
+    border-radius: 8px;
+    background: #2d2d2d;
+    color: #e0e0e0;
+}
+
+.port-dialog::backdrop {
+    background: #00000080;
+}
+
+.port-dialog h2 {
+    margin: 0 0 16px;
+}
+
+.port-dialog input {
+    margin-bottom: 0;
+}
+
+.port-error {
+    min-height: 16px;
+    margin: 6px 0 0;
+    color: #ff9999;
+    font-size: 12px;
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.dialog-actions button {
+    margin: 0;
+}
+
+.port-edit-button:focus-visible,
+.dialog-actions button:focus-visible {
+    outline: 2px solid #18a0fb;
+    outline-offset: 2px;
+}
+
+.port-edit-button:disabled:hover {
+    background: transparent;
+}
+
+.header-logo {
+    padding: 16px;
+    border-radius: 16px;
+    background-color: #333;
+}
+
+.header-logo-image {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
+/* Progress styles */
+.progress-track {
+    width: 100%;
+    margin-top: 8px;
+    border-radius: 4px;
+    background-color: #444;
+}
+
+.progress-bar {
+    width: 0%;
+    height: 8px;
+    border-radius: 4px;
+    background-color: #18a0fb;
+    transition: width 0.3s;
+}
+
+.progress-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-size: 12px;
+}
+
+.operation-complete {
+    color: #4ade80;
+}
+
+.operation-error {
+    color: #ff9999;
+}

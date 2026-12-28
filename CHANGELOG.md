@@ -1,0 +1,9 @@
+# Changelog
+
+## [1.0.0] - 2026-12-28
+
+### Added
+- Initial release of Figma Free MCP, connecting AI clients to Figma through an MCP server and plugin.
+- MCP tools for reading and editing documents, nodes, components, styles, annotations, layouts and prototype connections.
+- A WebSocket relay for plugin/server communication, with channel persistence and reconnection support.
+- Docker support to start the relay and MCP server together.
