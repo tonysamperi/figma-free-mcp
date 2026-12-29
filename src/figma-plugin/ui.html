@@ -11,6 +11,23 @@
                 <div class="header-text">
                     <h1>Figma Free MCP</h1>
                 </div>
+                <button id="btn-access-manager"
+                        class="access-manager-toggle"
+                        type="button"
+                        aria-label="Manage clients: 0 connected, 0 pending requests"
+                        aria-controls="access-manager"
+                        aria-expanded="false"
+                        title="Manage clients">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/>
+                        <circle cx="10" cy="7" r="3.5"/>
+                        <path d="M17 11h5m-2.5-2.5v5"/>
+                    </svg>
+                    <span class="access-badges" aria-hidden="true">
+                        <span id="connected-count" class="access-badge connected">0</span>
+                        <span id="pending-count" class="access-badge pending">0</span>
+                    </span>
+                </button>
                 <span id="connection-indicator"
                       class="connection-indicator disconnected"
                       role="status"
@@ -18,7 +35,7 @@
                       title="Disconnected"></span>
             </div>
 
-            <main>
+            <main id="home-screen">
                 <div class="section">
                     <div id="port-container" class="port-row">
                         <span class="port-label">WebSocket port</span>
@@ -44,8 +61,8 @@
                             <span id="connected-port-value"></span>
                         </div>
                         <div class="connection-detail">
-                            <span class="connection-detail-label">Channel</span>
-                            <span id="connected-channel-value" class="channel-value"></span>
+                            <span class="connection-detail-label">Document</span>
+                            <span id="connected-document-value" class="document-value"></span>
                         </div>
                     </div>
                     <p id="connected-notice" class="connected-notice hidden">Don't close this window</p>
@@ -55,6 +72,7 @@
                                 class="primary connect-button">
                             Connect
                         </button>
+                        <p id="connection-message" class="connection-message" role="status" aria-live="polite"></p>
                     </div>
 
                     <dialog id="port-dialog" class="port-dialog">
@@ -94,6 +112,21 @@
                     </div>
                 </div>
             </main>
+            <section id="access-manager" class="access-manager-screen hidden" aria-live="polite">
+                <div class="access-manager-heading">
+                    <h2>Clients</h2>
+                    <button id="btn-close-access-manager" class="back-button" type="button">Back</button>
+                </div>
+                <div class="access-group">
+                    <h3>Pending requests</h3>
+                    <ul id="pending-access-list" class="manager-list"></ul>
+                </div>
+                <div class="access-group">
+                    <h3>Active sessions</h3>
+                    <ul id="sessions-list" class="manager-list"></ul>
+                </div>
+                <p id="access-message" class="access-message" role="status"></p>
+            </section>
         </div>
 
         <script src="./ui.js"></script>

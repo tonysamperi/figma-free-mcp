@@ -3,7 +3,6 @@
 import { correlationIdHelper } from "@tonysamperi/krypto";
 import { randomInt, range } from "es-toolkit";
 //
-import { SMP_CHANNEL_CACHE_TTL_MS } from "./smp-figma-plugin.const";
 import type { SmpPluginTypes } from "./smp-plugin-types.namespace";
 
 const SMP_RANDOM_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
@@ -37,12 +36,12 @@ export class SmpPluginUtils {
     return bytes.slice(0, byteIndex);
   }
 
-  static generateChannelName(): string {
-    return correlationIdHelper().replace(/-/g, "").slice(-12);
-  }
-
   static generateCommandId(): string {
     return `cmd_${this._randomString(24)}`;
+  }
+
+  static generateDocumentId(): string {
+    return correlationIdHelper().replace(/-/g, "").slice(-12);
   }
 
   static getNodePath(node: SceneNode): string {
@@ -57,13 +56,8 @@ export class SmpPluginUtils {
     return path.join(" > ");
   }
 
-  static resolveChannelCache(channel: string, createdAt: number, now = Date.now()): { channel: string; createdAt: number } {
-    const hasValidCreationDate = Number.isFinite(createdAt) && createdAt > 0 && createdAt <= now;
-    const isExpired = hasValidCreationDate && now - createdAt >= SMP_CHANNEL_CACHE_TTL_MS;
-    if (!channel || isExpired) return {channel: this.generateChannelName(), createdAt: now};
-    if (hasValidCreationDate) return {channel, createdAt};
-
-    return {channel, createdAt: now};
+  static resolveDocumentId(savedDocumentId: string): string {
+    return savedDocumentId || this.generateDocumentId();
   }
 
   static rgbaToHex(color: { r: number; g: number; b: number; a?: number }): string {

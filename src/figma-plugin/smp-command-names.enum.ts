@@ -6,6 +6,7 @@ export enum SmpCommandNames {
   CREATE_COMPONENT_INSTANCE = "create_component_instance",
   CREATE_CONNECTIONS = "create_connections",
   CREATE_FRAME = "create_frame",
+  CREATE_NODE_FROM_SVG = "create_node_from_svg",
   CREATE_RECTANGLE = "create_rectangle",
   CREATE_SECTION = "create_section",
   CREATE_TEXT = "create_text",

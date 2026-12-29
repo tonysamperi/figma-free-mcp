@@ -2,6 +2,7 @@
 
 import type { SmpProgressStatuses } from "./smp-progress-statuses.enum";
 import type { SmpSmartMatchStrategies } from "./smp-smart-match-strategies.enum";
+import type { SmpAccess } from "../shared/smp-access.namespace";
 
 export namespace SmpPluginTypes {
   export type ColorComponent = number | string;
@@ -64,10 +65,11 @@ export namespace SmpPluginTypes {
   }
 
   export type PluginUiMessage =
+    | { type: "request-settings" }
     | { type: "update-settings"; serverPort?: number }
     | { type: "notify"; message: string }
     | { type: "close-plugin" }
-    | { type: "execute-command"; id: string; command: string; params?: CommandParams };
+    | { type: "execute-command"; id: string; command: string; accessRole: SmpAccess.Role; params?: CommandParams };
 
   export interface NodeParams {
     nodeId: string;
@@ -78,6 +80,16 @@ export namespace SmpPluginTypes {
   }
 
   export interface RectangleParams extends NodeParams {
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+    name?: string;
+    parentId?: string;
+  }
+
+  export interface SvgParams {
+    svg: string;
     x?: number;
     y?: number;
     width?: number;
@@ -322,6 +334,7 @@ export namespace SmpPluginTypes {
     connections?: ConnectionEntry[];
     scale?: number;
     index?: number;
+    svg?: string;
   }
 
   export interface ScannedNodeInfo {

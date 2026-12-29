@@ -4,39 +4,22 @@ import {z} from "zod";
 import type {SmpMcpToolDependencies} from "../smp-mcp-tool-dependencies.interface.js";
 
 export function smpRegisterConnectionTools(server: McpServer, dependencies: SmpMcpToolDependencies): void {
-    const {joinChannel} = dependencies;
+    const {requestAccess} = dependencies;
 
-    // Update the join_channel tool
     server.tool(
-        "join_channel",
-        "Join a specific channel to communicate with Figma",
+        "request_access",
+        "Request access to the connected Figma document. The request must be approved in the plugin.",
         {
-            channel: z.string().describe("The name of the channel to join").default("")
+            clientName: z.string().trim().min(1).optional().describe("Optional display name shown in the Figma plugin")
         },
-        async ({channel}) => {
+        async ({clientName}) => {
             try {
-                if (!channel) {
-                    // If no channel provided, ask the user for input
-                    return {
-                        content: [
-                            {
-                                type: "text",
-                                text: "Please provide a channel name to join:"
-                            }
-                        ],
-                        followUp: {
-                            tool: "join_channel",
-                            description: "Join the specified channel"
-                        }
-                    };
-                }
-    
-                await joinChannel(channel);
+                const session = await requestAccess(clientName);
                 return {
                     content: [
                         {
                             type: "text",
-                            text: `Successfully joined channel: ${channel}`
+                            text: `Access approved for ${session.documentName} with role ${session.role}.`
                         }
                     ]
                 };
@@ -46,7 +29,7 @@ export function smpRegisterConnectionTools(server: McpServer, dependencies: SmpM
                     content: [
                         {
                             type: "text",
-                            text: `Error joining channel: ${error instanceof Error ? error.message : String(error)
+                            text: `Access request failed: ${error instanceof Error ? error.message : String(error)
                             }`
                         }
                     ]

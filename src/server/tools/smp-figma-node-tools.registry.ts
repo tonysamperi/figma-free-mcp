@@ -7,6 +7,43 @@ import {SmpImageSourceValidator} from "../smp-image-source-validator.class.js";
 export function smpRegisterNodeTools(server: McpServer, dependencies: SmpMcpToolDependencies): void {
     const {readFile, sendCommandToFigma} = dependencies;
 
+    server.tool(
+        "create_node_from_svg",
+        "Create a vector node from SVG markup in Figma",
+        {
+            svg: z.string().min(1).describe("SVG markup to import"),
+            x: z.number().optional().describe("X position inside the parent"),
+            y: z.number().optional().describe("Y position inside the parent"),
+            width: z.number().positive().optional().describe("Imported node width"),
+            height: z.number().positive().optional().describe("Imported node height"),
+            name: z.string().optional().describe("Optional name for the imported node"),
+            parentId: z.string().optional().describe("Optional parent node ID")
+        },
+        async ({svg, x, y, width, height, name, parentId}) => {
+            try {
+                const result = await sendCommandToFigma("create_node_from_svg", {svg, x, y, width, height, name, parentId});
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: `Created SVG node ${JSON.stringify(result)}`
+                        }
+                    ]
+                };
+            }
+            catch (error) {
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: `Error creating SVG node: ${error instanceof Error ? error.message : String(error)}`
+                        }
+                    ]
+                };
+            }
+        }
+    );
+
     // Create Rectangle Tool
     server.tool(
         "create_rectangle",

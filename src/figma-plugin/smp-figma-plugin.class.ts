@@ -1,7 +1,7 @@
 /// <reference types="@figma/plugin-typings" />
 
 import {invariant} from "es-toolkit";
-import {SMP_CHANNEL_CREATED_AT_PLUGIN_DATA_KEY, SMP_CHANNEL_PLUGIN_DATA_KEY, SMP_DEFAULT_PORT} from "./smp-figma-plugin.const";
+import {SMP_DEFAULT_PORT, SMP_DOCUMENT_ID_PLUGIN_DATA_KEY} from "./smp-figma-plugin.const";
 import {SmpCommandNames} from "./smp-command-names.enum";
 import {SmpAnnotation} from "./smp-annotation.class";
 import {SmpAutoLayout} from "./smp-auto-layout.class";
@@ -13,11 +13,14 @@ import {SmpNodeInspector} from "./smp-node-inspector.class";
 import {SmpNodeResolver} from "./smp-node-resolver.class";
 import type {SmpPluginTypes} from "./smp-plugin-types.namespace";
 import {SmpPluginUtils} from "./smp-plugin-utils.class";
+//
+import {SmpCommandAccess} from "../shared/smp-command-access.class";
 
 export class SmpFigmaPlugin {
     // ───────────────────────────────
     // 🟥 PRIVATE STATIC FIELDS
     // ───────────────────────────────
+    private static _settingsReady: Promise<void> = Promise.resolve();
     private static _state = SmpFigmaPlugin._createState();
 
     // ───────────────────────────────
@@ -28,23 +31,17 @@ export class SmpFigmaPlugin {
         figma.ui.onmessage = (message: SmpPluginTypes.PluginUiMessage) =>
             this._handleUiMessage(message);
         figma.on("run", () => figma.ui.postMessage({type: "auto-connect"}));
-        void this._initializeSettings();
+        this._settingsReady = this._initializeSettings();
     }
 
     // ───────────────────────────────
     // 🟥 PRIVATE STATIC METHODS
     // ───────────────────────────────
-    private static _createState(): { channel: string; serverPort: number } {
-        const savedChannel = figma.root.getPluginData(SMP_CHANNEL_PLUGIN_DATA_KEY);
-        const savedCreatedAt = Number(figma.root.getPluginData(SMP_CHANNEL_CREATED_AT_PLUGIN_DATA_KEY));
-        const channelCache = SmpPluginUtils.resolveChannelCache(savedChannel, savedCreatedAt);
-        if (channelCache.channel !== savedChannel) {
-            figma.root.setPluginData(SMP_CHANNEL_PLUGIN_DATA_KEY, channelCache.channel);
-        }
-        if (channelCache.createdAt !== savedCreatedAt) {
-            figma.root.setPluginData(SMP_CHANNEL_CREATED_AT_PLUGIN_DATA_KEY, String(channelCache.createdAt));
-        }
-        return {channel: channelCache.channel, serverPort: SMP_DEFAULT_PORT};
+    private static _createState(): { documentId: string; documentName: string; serverPort: number } {
+        const savedDocumentId = figma.root.getPluginData(SMP_DOCUMENT_ID_PLUGIN_DATA_KEY);
+        const documentId = SmpPluginUtils.resolveDocumentId(savedDocumentId);
+        if (documentId !== savedDocumentId) figma.root.setPluginData(SMP_DOCUMENT_ID_PLUGIN_DATA_KEY, documentId);
+        return {documentId, documentName: figma.root.name, serverPort: SMP_DEFAULT_PORT};
     }
 
     private static _getCommands(): Map<SmpCommandNames, (params: SmpPluginTypes.CommandParams) => Promise<unknown>> {
@@ -55,6 +52,7 @@ export class SmpFigmaPlugin {
             [SmpCommandNames.CREATE_COMPONENT_INSTANCE, (p) => SmpNodeCreator.createComponentInstance(params(p) as SmpPluginTypes.ComponentInstanceParams)],
             [SmpCommandNames.CREATE_CONNECTIONS, (p) => SmpConnector.createConnections({connections: params(p).connections ?? []})],
             [SmpCommandNames.CREATE_FRAME, (p) => SmpNodeCreator.createFrame(params(p) as SmpPluginTypes.FrameParams)],
+            [SmpCommandNames.CREATE_NODE_FROM_SVG, (p) => SmpNodeCreator.createNodeFromSvg(params(p) as SmpPluginTypes.SvgParams)],
             [SmpCommandNames.CREATE_RECTANGLE, (p) => SmpNodeCreator.createRectangle(params(p) as SmpPluginTypes.RectangleParams)],
             [SmpCommandNames.CREATE_SECTION, (p) => SmpNodeCreator.createSection(params(p) as SmpPluginTypes.RectangleParams)],
             [SmpCommandNames.CREATE_TEXT, (p) => SmpNodeCreator.createText(params(p) as SmpPluginTypes.TextParams)],
@@ -116,6 +114,10 @@ export class SmpFigmaPlugin {
             ["notify", (value) => {
                 figma.notify((value as Extract<SmpUiMessage, { type: "notify" }>).message);
             }],
+            ["request-settings", async () => {
+                await this._settingsReady;
+                this._postSettings();
+            }],
             ["update-settings", (value) =>
                 this._updateSettings(value as Extract<SmpUiMessage, { type: "update-settings" }>)]
         ]);
@@ -125,6 +127,7 @@ export class SmpFigmaPlugin {
 
     private static async _handleExecuteCommand(message: Extract<SmpPluginTypes.PluginUiMessage, { type: "execute-command" }>): Promise<void> {
         try {
+            invariant(SmpCommandAccess.isAllowed(message.command, message.accessRole), "This session is read-only");
             const result = await this._handleCommand(message.command, message.params);
             figma.ui.postMessage({type: "command-result", id: message.id, result});
         }
@@ -145,11 +148,6 @@ export class SmpFigmaPlugin {
     }
 
     private static async _initializeSettings(): Promise<void> {
-        const postSettings = () => figma.ui.postMessage({
-            type: "init-settings",
-            settings: {serverPort: this._state.serverPort, channel: this._state.channel}
-        });
-
         try {
             const savedSettings = (await figma.clientStorage.getAsync("settings")) as
                 | { serverPort?: number }
@@ -157,12 +155,21 @@ export class SmpFigmaPlugin {
             if (savedSettings?.serverPort) {
                 this._state.serverPort = savedSettings.serverPort;
             }
-            postSettings();
         }
         catch (error) {
             console.error("Error loading settings:", error);
-            postSettings();
         }
+    }
+
+    private static _postSettings(): void {
+        figma.ui.postMessage({
+            type: "init-settings",
+            settings: {
+                serverPort: this._state.serverPort,
+                documentId: this._state.documentId,
+                documentName: this._state.documentName
+            }
+        });
     }
 
     private static _requireNodeId(params: SmpPluginTypes.CommandParams): string {

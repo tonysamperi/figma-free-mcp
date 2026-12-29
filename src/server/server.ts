@@ -2,8 +2,6 @@
 
 import {McpServer} from "@modelcontextprotocol/sdk/server/mcp.js";
 import {StdioServerTransport} from "@modelcontextprotocol/sdk/server/stdio.js";
-import WebSocket from "ws";
-import {v4 as uuidv4} from "uuid";
 import {readFile} from "fs/promises";
 //
 import {SmpFigmaWebsocketClient} from "./smp-figma-websocket-client.class.js";
@@ -16,54 +14,13 @@ import {smpRegisterNodeTools} from "./tools/smp-figma-node-tools.registry.js";
 import {smpRegisterPrototypeTools} from "./tools/smp-figma-prototype-tools.registry.js";
 import pkg from "../../package.json";
 
-// Define TypeScript interfaces for Figma responses
-interface FigmaResponse {
-    id?: string;
-    result?: unknown;
-    error?: string;
-    data?: unknown;
-}
-
-// Define interface for command progress updates
-interface CommandProgressUpdate {
-    type: "command_progress";
-    commandId: string;
-    commandType: string;
-    status: "started" | "in_progress" | "completed" | "error";
-    progress: number;
-    totalItems: number;
-    processedItems: number;
-    currentChunk?: number;
-    totalChunks?: number;
-    chunkSize?: number;
-    message: string;
-    payload?: unknown;
-    timestamp: number;
-}
-
-
 // Custom logging functions that write to stderr instead of stdout to avoid being captured
 const logger = {
     info: (message: string) => process.stderr.write(`[INFO] ${message}\n`),
     debug: (message: string) => process.stderr.write(`[DEBUG] ${message}\n`),
     warn: (message: string) => process.stderr.write(`[WARN] ${message}\n`),
-    error: (message: string) => process.stderr.write(`[ERROR] ${message}\n`),
-    log: (message: string) => process.stderr.write(`[LOG] ${message}\n`)
+    error: (message: string) => process.stderr.write(`[ERROR] ${message}\n`)
 };
-
-// WebSocket connection and request tracking
-let ws: WebSocket | null = null;
-const pendingRequests = new Map<string, {
-    resolve: (value: unknown) => void;
-    reject: (reason: unknown) => void;
-    timeout: ReturnType<typeof setTimeout>;
-    lastActivity: number; // Add timestamp for last activity
-}>();
-
-// Track which channel each client is in
-let currentChannel: string | null = null;
-let channelReady = false;
-let reconnectingChannel: Promise<void> | null = null;
 
 // Create MCP server
 const server = new McpServer({
@@ -536,7 +493,7 @@ This strategy enables transferring content and property overrides from a source 
 - Confirm text content and style overrides have transferred successfully
 
 ## Key Tips
-- Always join the appropriate channel first with \`join_channel()\`
+- Call \`request_access()\` and wait for approval before issuing commands.
 - When working with multiple targets, check the full selection with \`get_selection()\`
 - Preserve component relationships by using instance overrides rather than direct text manipulation`
                     }
@@ -816,278 +773,10 @@ type CommandParams = {
 };
 
 
-// Helper function to process Figma node responses
-function processFigmaNodeResponse(result: unknown): unknown {
-    if (!result || typeof result !== "object") {
-        return result;
-    }
-
-    // Check if this looks like a node response
-    const resultObj = result as Record<string, unknown>;
-    if ("id" in resultObj && typeof resultObj.id === "string") {
-        // It appears to be a node response, log the details
-        logger.info(
-            `Processed Figma node: ${resultObj.name || "Unknown"} (ID: ${resultObj.id
-            })`
-        );
-
-        if ("x" in resultObj && "y" in resultObj) {
-            logger.debug(`Node position: (${resultObj.x}, ${resultObj.y})`);
-        }
-
-        if ("width" in resultObj && "height" in resultObj) {
-            logger.debug(`Node dimensions: ${resultObj.width}×${resultObj.height}`);
-        }
-    }
-
-    return result;
-}
-
-// Update the connectToFigma function
-function legacyConnectToFigma(port: number = 3055) {
-    // If already connected, do nothing
-    if (ws && ws.readyState === WebSocket.OPEN) {
-        logger.info("Already connected to Figma");
-        return;
-    }
-
-    const wsUrl = serverUrl === "localhost" ? `${WS_URL}:${port}` : WS_URL;
-    logger.info(`Connecting to Figma socket server at ${wsUrl}...`);
-    ws = new WebSocket(wsUrl);
-
-    ws.on("open", () => {
-        logger.info("Connected to Figma socket server");
-        channelReady = !currentChannel;
-
-        if (currentChannel) {
-            const channelToRejoin = currentChannel;
-            channelReady = false;
-            reconnectingChannel = joinChannel(channelToRejoin)
-                .catch((error) => {
-                    logger.error(
-                        `Failed to rejoin channel "${channelToRejoin}": ${
-                            error instanceof Error ? error.message : String(error)
-                        }`
-                    );
-                })
-                .finally(() => {
-                    reconnectingChannel = null;
-                });
-        }
-    });
-
-    ws.on("message", (data) => {
-        try {
-            interface ProgressMessage {
-                message: FigmaResponse;
-                type?: string;
-                id?: string;
-
-                [key: string]: unknown;
-            }
-
-            const json = JSON.parse(data.toString()) as ProgressMessage;
-
-            // Handle progress updates
-            if (json.type === "progress_update") {
-                const progressData = json.message.data as CommandProgressUpdate;
-                const requestId = json.id || "";
-
-                if (requestId && pendingRequests.has(requestId)) {
-                    const request = pendingRequests.get(requestId)!;
-
-                    // Update last activity timestamp
-                    request.lastActivity = Date.now();
-
-                    // Reset the timeout to prevent timeouts during long-running operations
-                    clearTimeout(request.timeout);
-
-                    // Create a new timeout
-                    request.timeout = setTimeout(() => {
-                        if (pendingRequests.has(requestId)) {
-                            logger.error(`Request ${requestId} timed out after extended period of inactivity`);
-                            pendingRequests.delete(requestId);
-                            request.reject(new Error("Request to Figma timed out"));
-                        }
-                    }, 60000); // 60 second timeout for inactivity
-
-                    // Log progress
-                    logger.info(`Progress update for ${progressData.commandType}: ${progressData.progress}% - ${progressData.message}`);
-
-                    // For completed updates, we could resolve the request early if desired
-                    if (progressData.status === "completed" && progressData.progress === 100) {
-                        // Optionally resolve early with partial data
-                        // request.resolve(progressData.payload);
-                        // pendingRequests.delete(requestId);
-
-                        // Instead, just log the completion, wait for final result from Figma
-                        logger.info(`Operation ${progressData.commandType} completed, waiting for final result`);
-                    }
-                }
-                return;
-            }
-
-            // Handle regular responses
-            const myResponse = json.message;
-            logger.debug(`Received message: ${JSON.stringify(myResponse)}`);
-            logger.log("myResponse" + JSON.stringify(myResponse));
-
-            // Handle response to a request
-            if (
-                myResponse.id &&
-                pendingRequests.has(myResponse.id) &&
-                myResponse.result
-            ) {
-                const request = pendingRequests.get(myResponse.id)!;
-                clearTimeout(request.timeout);
-
-                if (myResponse.error) {
-                    logger.error(`Error from Figma: ${myResponse.error}`);
-                    request.reject(new Error(myResponse.error));
-                }
-                else {
-                    if (myResponse.result) {
-                        request.resolve(myResponse.result);
-                    }
-                }
-
-                pendingRequests.delete(myResponse.id);
-            }
-            else {
-                // Handle broadcast messages or events
-                logger.info(`Received broadcast message: ${JSON.stringify(myResponse)}`);
-            }
-        }
-        catch (error) {
-            logger.error(`Error parsing message: ${error instanceof Error ? error.message : String(error)}`);
-        }
-    });
-
-    ws.on("error", (error) => {
-        logger.error(`Socket error: ${error}`);
-    });
-
-    ws.on("close", () => {
-        logger.info("Disconnected from Figma socket server");
-        ws = null;
-        channelReady = false;
-
-        // Reject all pending requests
-        for (const [id, request] of pendingRequests.entries()) {
-            clearTimeout(request.timeout);
-            request.reject(new Error("Connection closed"));
-            pendingRequests.delete(id);
-        }
-
-        // Attempt to reconnect
-        logger.info("Attempting to reconnect in 2 seconds...");
-        setTimeout(() => connectToFigma(port), 2000);
-    });
-}
-
-// Function to join a channel
-async function legacyJoinChannel(channelName: string): Promise<void> {
-    if (!ws || ws.readyState !== WebSocket.OPEN) {
-        throw new Error("Not connected to Figma");
-    }
-
-    try {
-        await sendCommandToFigma("join", {channel: channelName});
-        currentChannel = channelName;
-        channelReady = true;
-        logger.info(`Joined channel: ${channelName}`);
-    }
-    catch (error) {
-        logger.error(`Failed to join channel: ${error instanceof Error ? error.message : String(error)}`);
-        throw error;
-    }
-}
-
-// Function to send commands to Figma
-function legacySendCommandToFigma(
-    command: SmpFigmaCommand,
-    params: Record<string, unknown> = {},
-    timeoutMs: number = 30000
-): Promise<unknown> {
-    return new Promise((resolve, reject) => {
-        // If not connected, try to connect first
-        if (!ws || ws.readyState !== WebSocket.OPEN) {
-            connectToFigma();
-            reject(new Error("Not connected to Figma. Attempting to connect..."));
-            return;
-        }
-
-        // Check if we need a channel for this command
-        const requiresChannel = command !== "join";
-        if (requiresChannel && !currentChannel) {
-            reject(new Error("Must join a channel before sending commands"));
-            return;
-        }
-
-        if (requiresChannel && !channelReady) {
-            if (reconnectingChannel) {
-                reconnectingChannel
-                    .then(() => {
-                        if (!currentChannel || !channelReady) {
-                            throw new Error("Failed to rejoin the previous channel");
-                        }
-                        sendCommandToFigma(command, params, timeoutMs).then(resolve, reject);
-                    })
-                    .catch(reject);
-                return;
-            }
-            reject(new Error("Channel connection is not ready"));
-            return;
-        }
-
-        const channel = command === "join" ? params.channel : currentChannel;
-        if (typeof channel !== "string") {
-            reject(new Error("A channel name is required"));
-            return;
-        }
-
-        const id = uuidv4();
-        const request = {
-            id,
-            type: command === "join" ? "join" : "message",
-            channel,
-            message: {
-                id,
-                command,
-                params: {
-                    ...params,
-                    commandId: id // Include the command ID in params
-                }
-            }
-        };
-
-        // Set timeout for request
-        const timeout = setTimeout(() => {
-            if (pendingRequests.has(id)) {
-                pendingRequests.delete(id);
-                logger.error(`Request ${id} to Figma timed out after ${timeoutMs / 1000} seconds`);
-                reject(new Error("Request to Figma timed out"));
-            }
-        }, timeoutMs);
-
-        // Store the promise callbacks to resolve/reject later
-        pendingRequests.set(id, {
-            resolve,
-            reject,
-            timeout,
-            lastActivity: Date.now()
-        });
-
-        // Send the request
-        logger.info(`Sending command to Figma: ${command}`);
-        logger.debug(`Request details: ${JSON.stringify(request)}`);
-        ws.send(JSON.stringify(request));
-    });
-}
-
 const figmaClient = new SmpFigmaWebsocketClient(
     serverUrl === "localhost" ? `${WS_URL}:3055` : WS_URL,
-    logger.error
+    logger.error,
+    process.env.FIGMA_FREE_MCP_CLIENT_NAME?.trim() || "MCP client"
 );
 
 function connectToFigma(): void {
@@ -1098,11 +787,11 @@ function sendCommandToFigma(command: SmpFigmaCommand, params: Record<string, unk
     return figmaClient.send(command, params, timeoutMs);
 }
 
-function joinChannel(channelName: string): Promise<void> {
-    return figmaClient.joinChannel(channelName);
+function requestAccess(clientName?: string) {
+    return figmaClient.requestAccess(clientName?.trim() || undefined);
 }
 
-const toolDependencies = {joinChannel, readFile, sendCommandToFigma};
+const toolDependencies = {requestAccess, readFile, sendCommandToFigma};
 smpRegisterDocumentTools(server, toolDependencies);
 smpRegisterNodeTools(server, toolDependencies);
 smpRegisterComponentTools(server, toolDependencies);

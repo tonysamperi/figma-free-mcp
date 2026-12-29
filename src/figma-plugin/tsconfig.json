@@ -5,7 +5,7 @@
     "moduleResolution": "Bundler",
     "strict": true,
     "skipLibCheck": true,
-    "types": ["@figma/plugin-typings"],
+    "types": ["@figma/plugin-typings", "@types/node"],
     "noEmit": true
   },
   "include": ["./*.ts"],

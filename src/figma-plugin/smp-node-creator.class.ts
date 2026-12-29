@@ -107,6 +107,35 @@ export class SmpNodeCreator {
     }
   }
 
+  static async createNodeFromSvg(params?: SmpPluginTypes.SvgParams): Promise<unknown> {
+    const svg = params?.svg?.trim();
+    invariant(svg?.startsWith("<svg") && svg.includes("</svg>"), "Invalid SVG markup");
+    const node = figma.createNodeFromSvg(svg!);
+    node.name = params?.name ?? "SVG";
+    node.x = params?.x ?? 0;
+    node.y = params?.y ?? 0;
+    if (params?.width !== undefined && params?.height !== undefined) {
+      node.resize(params.width, params.height);
+    }
+
+    try {
+      await SmpNodeResolver.appendToParent(node, params?.parentId);
+      return {
+        id: node.id,
+        name: node.name,
+        type: node.type,
+        x: node.x,
+        y: node.y,
+        width: node.width,
+        height: node.height,
+        parentId: node.parent?.id,
+      };
+    } catch (error) {
+      node.remove();
+      throw new Error(`Error creating node from SVG: ${SmpPluginUtils.toErrorMessage(error)}`);
+    }
+  }
+
   static async createRectangle(params?: SmpPluginTypes.RectangleParams): Promise<unknown> {
     const rect = figma.createRectangle();
     rect.x = params?.x ?? 0;

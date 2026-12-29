@@ -5,6 +5,7 @@ body {
     padding: 20px;
     color: #e0e0e0;
     background-color: #1e1e1e;
+    overflow-y: auto;
 }
 
 .container {
@@ -153,6 +154,7 @@ input:checked + .toggle-slider:before {
 }
 
 .header-text {
+    flex: 1;
     margin-left: 0;
 }
 
@@ -170,8 +172,68 @@ input:checked + .toggle-slider:before {
 .connection-indicator {
     width: 10px;
     height: 10px;
-    margin-left: auto;
+    flex: 0 0 10px;
     border-radius: 50%;
+}
+
+.access-manager-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    margin: 0 12px 0 8px;
+    padding: 5px;
+    border: 1px solid #444444;
+    background: #2d2d2d;
+    color: #e0e0e0;
+}
+
+.access-manager-toggle:hover {
+    background: #3d3d3d;
+}
+
+.access-manager-toggle svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.access-badges {
+    position: absolute;
+    top: -7px;
+    right: -9px;
+    display: flex;
+    gap: 2px;
+}
+
+.access-badge {
+    display: inline-flex;
+    min-width: 13px;
+    height: 13px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 2px;
+    border: 1px solid #1e1e1e;
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.access-badge.connected {
+    background: #1687d9;
+}
+
+.access-badge.pending {
+    background: #d83a4e;
 }
 
 .connection-indicator.connected {
@@ -234,11 +296,22 @@ input:checked + .toggle-slider:before {
     margin-top: 16px;
 }
 
+.connection-message {
+    min-height: 16px;
+    margin: 4px 0 0;
+    color: #bdbdbd;
+    font-size: 12px;
+}
+
+.connection-message.error {
+    color: #ff8b8b;
+}
+
 .connect-button {
     width: 100%;
 }
 
-.channel-value {
+.document-value {
     overflow-wrap: anywhere;
     text-align: right;
 }
@@ -322,6 +395,108 @@ input:checked + .toggle-slider:before {
 
 .port-edit-button:disabled:hover {
     background: transparent;
+}
+
+.manager-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.manager-list li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid #444444;
+    border-radius: 6px;
+    background: #2d2d2d;
+    font-size: 12px;
+}
+
+.manager-list li span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.manager-list .manager-button {
+    margin: 0;
+    padding: 5px 7px;
+    font-size: 11px;
+}
+
+.access-manager-screen {
+    min-height: 0;
+}
+
+.access-manager-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.access-manager-heading h2 {
+    margin: 0;
+}
+
+.back-button {
+    margin: 0;
+    padding: 5px 8px;
+    background: #3d3d3d;
+    font-size: 12px;
+}
+
+.back-button:hover {
+    background: #4d4d4d;
+}
+
+.access-group h3 {
+    margin: 14px 0 6px;
+    color: #cccccc;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.manager-list .manager-icon-button {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 5px;
+}
+
+.manager-icon-button svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.manager-icon-button:focus-visible,
+.access-manager-toggle:focus-visible,
+.back-button:focus-visible {
+    outline: 2px solid #18a0fb;
+    outline-offset: 2px;
+}
+
+.manager-list .empty-state {
+    color: #999999;
+}
+
+.access-message {
+    margin: 8px 0 0;
+    color: #ff9999;
+    font-size: 12px;
 }
 
 .header-logo {
