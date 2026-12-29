@@ -1,7 +1,7 @@
 /// <reference types="@figma/plugin-typings" />
 
 import {invariant} from "es-toolkit";
-import {SMP_CHANNEL_PLUGIN_DATA_KEY, SMP_DEFAULT_PORT} from "./smp-figma-plugin.const";
+import {SMP_CHANNEL_CREATED_AT_PLUGIN_DATA_KEY, SMP_CHANNEL_PLUGIN_DATA_KEY, SMP_DEFAULT_PORT} from "./smp-figma-plugin.const";
 import {SmpCommandNames} from "./smp-command-names.enum";
 import {SmpAnnotation} from "./smp-annotation.class";
 import {SmpAutoLayout} from "./smp-auto-layout.class";
@@ -35,11 +35,16 @@ export class SmpFigmaPlugin {
     // 🟥 PRIVATE STATIC METHODS
     // ───────────────────────────────
     private static _createState(): { channel: string; serverPort: number } {
-        const savedChannel = figma.root.getPluginData(SMP_CHANNEL_PLUGIN_DATA_KEY) || SmpPluginUtils.generateChannelName();
-        if (!figma.root.getPluginData(SMP_CHANNEL_PLUGIN_DATA_KEY)) {
-            figma.root.setPluginData(SMP_CHANNEL_PLUGIN_DATA_KEY, savedChannel);
+        const savedChannel = figma.root.getPluginData(SMP_CHANNEL_PLUGIN_DATA_KEY);
+        const savedCreatedAt = Number(figma.root.getPluginData(SMP_CHANNEL_CREATED_AT_PLUGIN_DATA_KEY));
+        const channelCache = SmpPluginUtils.resolveChannelCache(savedChannel, savedCreatedAt);
+        if (channelCache.channel !== savedChannel) {
+            figma.root.setPluginData(SMP_CHANNEL_PLUGIN_DATA_KEY, channelCache.channel);
         }
-        return {channel: savedChannel, serverPort: SMP_DEFAULT_PORT};
+        if (channelCache.createdAt !== savedCreatedAt) {
+            figma.root.setPluginData(SMP_CHANNEL_CREATED_AT_PLUGIN_DATA_KEY, String(channelCache.createdAt));
+        }
+        return {channel: channelCache.channel, serverPort: SMP_DEFAULT_PORT};
     }
 
     private static _getCommands(): Map<SmpCommandNames, (params: SmpPluginTypes.CommandParams) => Promise<unknown>> {

@@ -15,18 +15,24 @@ This project implements a Model Context Protocol (MCP) integration between MCP-c
 
 ## How to use
 
-Follow the [Getting Started](#getting-started) steps to start the relay and MCP server, install the plugin and connect it to your MCP client.
+Install and build the project once, then configure your MCP client to launch the MCP server. The client starts and stops that server process; you normally do not start it yourself in a terminal. The Figma plugin connects separately to the WebSocket relay. Its **Connected** status confirms the relay connection, not the MCP client's status.
 
 ## Getting Started
 
-### 1. Build and configure the MCP server
+### 1. Prepare a local checkout (once)
 
-Choose how to run the MCP server:
+Use Node.js 24 or newer and run these commands from the repository root:
 
-- **Docker:** run `npm run docker` from the repository root. This builds the image, starts the WebSocket relay and MCP server in the container, and publishes the relay at `ws://localhost:3055` for the Figma plugin. Do not start a separate local relay at the same time.
-- **Node.js (24 or newer):** run `npm install` and `npm run build`, then configure your MCP client to launch `npm start` from the repository root. `npm start` starts the local WebSocket relay and MCP server together; the MCP server uses stdio and should be launched by the MCP client.
+```bash
+npm install
+npm run build
+```
 
-The MCP server can be used with any client that supports MCP; the configuration syntax depends on the client. The example below uses Cursor's configuration format. Replace `/path/to/figma-free-mcp` with the absolute path to the repository's root folder on your computer — the folder containing `package.json` (not the `dist` folder). `npm --prefix` runs the command from that folder, where `npm start` reads the `start` script and its dependencies; this script launches `dist/docker/docker.js`. The `dist` folder contains build output only, not the package configuration needed by `npm start`. For example, if you cloned the repository into `Projects` in your home folder, use `/Users/your-name/Projects/figma-mcp-free` on macOS. Run `npm install` and `npm run build` in the repository root before starting the MCP client.
+These commands prepare the files; they do not leave a server running. The MCP server uses stdio, so it must be launched by an MCP client that communicates with it over that process's standard input and output.
+
+### 2. Configure your MCP client
+
+The MCP server works with any MCP-compatible client, but configuration syntax varies. This example uses Cursor's format for a local checkout. Replace `/path/to/figma-free-mcp` with the absolute path to the repository root (the folder containing `package.json`, not `dist`). For example, a checkout in `Projects` in your home folder might be `/Users/your-name/Projects/figma-mcp-free` on macOS.
 
 ```json
 {
@@ -38,16 +44,51 @@ The MCP server can be used with any client that supports MCP; the configuration 
   }
 }
 ```
-The plugin's Connect panel also displays the published-package configuration using `npx`. Use that configuration if you are running the published MCP package instead of this local checkout.
 
-### 2. Install the Figma plugin
+When the client starts this configuration, `npm start` launches an MCP server process and starts the WebSocket relay if one is not already running on port `3055`. Additional clients can reuse that relay. The process that started the relay owns it, so closing that client also stops the relay; use the standalone-relay setup below if the clients need independent lifecycles. Do not also run `npm start` or `npm run docker` in a separate terminal for the same client. The plugin's Connect panel may also show an `npx` configuration for the published package; use that instead of this local-checkout configuration when you intend to run the published package.
 
-- **From the Community:** install the [Figma Free MCP plugin](https://www.figma.com/community/plugin/XXX) in Figma.
-- **Locally:** run `npm run build:plugin` (or `npm run build`) and, in the Figma desktop app, choose **Plugins → Development → Import plugin from manifest...**. Select `dist/figma-plugin/manifest.json`.
+#### Using multiple MCP clients
 
-### 3. Connect Figma and your MCP client
+Each MCP client needs its own stdio server process, but they can share the relay. The simplest setup is to let the first client's `npm start` start the relay; subsequent clients reuse it without competing for port `3055`. The first client owns that relay, so keep it open while the other clients use it. For a relay lifecycle independent of any client, start it once from the repository root with `npm run socket`, then configure each client to launch only the MCP server:
 
-Open a Figma document, run the plugin and press **Connect**. Add the configuration shown in the plugin to your MCP client (use the local configuration above when running from this checkout), then call the `join_channel` MCP tool with the channel shown in the plugin. The plugin saves the channel in the Figma document and reconnects to it automatically; the MCP server also rejoins it after a WebSocket reconnection.
+```json
+{
+  "mcpServers": {
+    "FigmaFreeMCP": {
+      "command": "node",
+      "args": ["/path/to/figma-free-mcp/dist/server/server.js"]
+    }
+  }
+}
+```
+
+Keep the relay running while the clients use it. The path in this configuration points to the built server file, rather than the repository root.
+
+#### Using Docker
+
+To run the MCP process in Docker, build the image once with `docker build -t figma-free-mcp .`, then configure the MCP client to launch the container (shown in Cursor format):
+
+```json
+{
+  "mcpServers": {
+    "FigmaFreeMCP": {
+      "command": "docker",
+      "args": ["run", "--rm", "-i", "-p", "127.0.0.1:3055:3055", "figma-free-mcp"]
+    }
+  }
+}
+```
+
+The client-managed container runs the relay and MCP server together. This Docker configuration is intended for one client: each container publishes host port `3055`, so using it in multiple clients causes a port conflict. For multiple local clients, use the shared-relay setup above.
+
+### 3. Install the Figma plugin
+
+- **From the Community:** install the [Figma Free MCP plugin](https://www.figma.com/community/plugin/1719468115877770170) in Figma.
+- **Locally:** run `npm run build` and, in the Figma desktop app, choose **Plugins → Development → Import plugin from manifest...**. Select `dist/figma-plugin/manifest.json`.
+
+### 4. Connect Figma and your MCP client
+
+Add the MCP configuration to your client and start or restart the client so it launches the server. Then open a Figma document, run the plugin and press **Connect**. Call the `join_channel` MCP tool with the channel shown in the plugin. The plugin saves the channel in the Figma document and reconnects to it automatically; the MCP server also rejoins it after a WebSocket reconnection. A saved channel expires after 24 hours and is renewed the next time you run the plugin, so call `join_channel` from each MCP client again with the newly displayed channel.
 
 ## MCP Tools
 

@@ -19,6 +19,7 @@ const connectButton = document.getElementById("btn-connect");
 const connectionIndicator = document.getElementById("connection-indicator");
 const portContainer = document.getElementById("port-container");
 const connectedDetails = document.getElementById("connected-details");
+const connectedNotice = document.getElementById("connected-notice");
 const connectedPortDisplay = document.getElementById("connected-port-value");
 const connectedChannelDisplay = document.getElementById("connected-channel-value");
 const isDevMode = new URLSearchParams(window.location.search).get("dev") === "1";
@@ -39,12 +40,13 @@ function updateConnectionStatus(isConnected) {
     connectionIndicator.title = status;
     portContainer.classList.toggle("hidden", isConnected);
     connectedDetails.classList.toggle("hidden", !isConnected);
+    connectedNotice.classList.toggle("hidden", !isConnected);
     connectedPortDisplay.textContent = String(state.serverPort);
     connectedChannelDisplay.textContent = state.channel || "—";
 
     // Update connect button text and style based on connection state
     connectButton.textContent = isConnected ? "Disconnect" : "Connect";
-    connectButton.className = isConnected ? "secondary hidden" : "primary";
+    connectButton.className = isConnected ? "secondary connect-button hidden" : "primary connect-button";
     portEditButton.disabled = isConnected;
 }
 

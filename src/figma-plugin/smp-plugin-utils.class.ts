@@ -3,6 +3,7 @@
 import { correlationIdHelper } from "@tonysamperi/krypto";
 import { randomInt, range } from "es-toolkit";
 //
+import { SMP_CHANNEL_CACHE_TTL_MS } from "./smp-figma-plugin.const";
 import type { SmpPluginTypes } from "./smp-plugin-types.namespace";
 
 const SMP_RANDOM_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
@@ -56,6 +57,15 @@ export class SmpPluginUtils {
     return path.join(" > ");
   }
 
+  static resolveChannelCache(channel: string, createdAt: number, now = Date.now()): { channel: string; createdAt: number } {
+    const hasValidCreationDate = Number.isFinite(createdAt) && createdAt > 0 && createdAt <= now;
+    const isExpired = hasValidCreationDate && now - createdAt >= SMP_CHANNEL_CACHE_TTL_MS;
+    if (!channel || isExpired) return {channel: this.generateChannelName(), createdAt: now};
+    if (hasValidCreationDate) return {channel, createdAt};
+
+    return {channel, createdAt: now};
+  }
+
   static rgbaToHex(color: { r: number; g: number; b: number; a?: number }): string {
     const channels = [color.r, color.g, color.b].map((value) =>
       Math.round(value * 255).toString(16).padStart(2, "0"),
@@ -66,6 +76,7 @@ export class SmpPluginUtils {
 
     return `#${[...channels, Math.round(color.a * 255).toString(16).padStart(2, "0")].join("")}`;
   }
+
 
   static toErrorMessage(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
