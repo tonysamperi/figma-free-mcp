@@ -1,6 +1,6 @@
 # Figma Free MCP
 
-This project implements a Model Context Protocol (MCP) integration between AI agent (Cursor, Claude Code) and Figma, allowing AI agent to communicate with Figma for reading designs and modifying them programmatically.
+This project implements a Model Context Protocol (MCP) integration between MCP-compatible AI clients and Figma, allowing AI agents to read designs and modify them programmatically.
 
 <p align="center"><img src="assets/mcp-bridge-local-logo.jpeg" alt="MCP Bridge Local" width="220"></p>
 <p align="center"><img src="assets/figma-free-mcp-plugin-banner.jpeg" alt="Figma Free MCP Plugin connecting Figma to a local MCP server" width="100%"></p>
@@ -26,7 +26,7 @@ Choose how to run the MCP server:
 - **Docker:** run `npm run docker` from the repository root. This builds the image, starts the WebSocket relay and MCP server in the container, and publishes the relay at `ws://localhost:3055` for the Figma plugin. Do not start a separate local relay at the same time.
 - **Node.js (24 or newer):** run `npm install` and `npm run build`, then configure your MCP client to launch `npm start` from the repository root. `npm start` starts the local WebSocket relay and MCP server together; the MCP server uses stdio and should be launched by the MCP client.
 
-For a local checkout, a Cursor MCP configuration can launch the built server like this (replace the path with the absolute path to this repository):
+The MCP server can be used with any client that supports MCP; the configuration syntax depends on the client. The example below uses Cursor's configuration format. Replace `/path/to/figma-free-mcp` with the absolute path to the repository's root folder on your computer — the folder containing `package.json` (not the `dist` folder). `npm --prefix` runs the command from that folder, where `npm start` reads the `start` script and its dependencies; this script launches `dist/docker/docker.js`. The `dist` folder contains build output only, not the package configuration needed by `npm start`. For example, if you cloned the repository into `Projects` in your home folder, use `/Users/your-name/Projects/figma-mcp-free` on macOS. Run `npm install` and `npm run build` in the repository root before starting the MCP client.
 
 ```json
 {
