@@ -1,7 +1,7 @@
 {
   "name": "@tonysamperi/figma-free-mcp",
   "description": "Figma Free MCP",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "module": "dist/server/server.js",
   "main": "dist/server/server.js",
   "bin": {

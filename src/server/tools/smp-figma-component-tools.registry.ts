@@ -30,9 +30,9 @@ export function smpRegisterComponentTools(server: McpServer, dependencies: SmpMc
     // Find Component Tool
     server.tool(
         "find_component",
-        "Find local Figma components and component sets by name, including their property definitions and variant options",
+        "Find local Figma components and component sets by name or description, including their property definitions and variant options. Name matches are prioritised.",
         {
-            query: z.string().optional().describe("Case-insensitive substring to match against component or component set names. Omit to list all."),
+            query: z.string().optional().describe("Case-insensitive substring to match against component or component set names and descriptions. Omit to list all."),
             limit: z.number().int().positive().max(200).optional().describe("Maximum number of matches to return (default 50)")
         },
         async ({query, limit}) => {

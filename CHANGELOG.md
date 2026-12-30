@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.6.0] - 2026-12-30
+
+### Added
+- Expanded `find_component` to search component and component-set descriptions, return descriptions, and prioritise name matches.
+
 ## [1.5.0] - 2026-12-30
 
 ### Added

@@ -210,6 +210,7 @@ export namespace SmpPluginTypes {
   export interface FindComponentEntry {
     id: string;
     name: string;
+    description: string;
     type: "COMPONENT" | "COMPONENT_SET";
     key: string | null;
     pageName: string;
