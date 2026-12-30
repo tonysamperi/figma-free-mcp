@@ -13,6 +13,7 @@ export enum SmpCommandNames {
   DELETE_MULTIPLE_NODES = "delete_multiple_nodes",
   DELETE_NODE = "delete_node",
   EXPORT_NODE_AS_IMAGE = "export_node_as_image",
+  EXPORT_NODES_AS_SVG = "export_nodes_as_svg",
   GET_ANNOTATIONS = "get_annotations",
   GET_DOCUMENT_INFO = "get_document_info",
   GET_INSTANCE_OVERRIDES = "get_instance_overrides",

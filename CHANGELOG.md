@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.0] - 2026-12-30
+
+### Added
+- Added `export_nodes_as_svg` MCP tool to export one or more Figma nodes as SVG markup in bulk (available in read-only sessions).
+
+### Fixed
+- Fixed `export_node_as_image` to forward and honour the requested `format` (`PNG`, `JPG`, `SVG`, `PDF`), use proper export settings without `constraint` for `SVG`/`PDF`, and return raw SVG markup as text when `format` is `SVG`.
+
 ## [1.2.0] - 2026-12-30
 
 ### Added

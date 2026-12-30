@@ -19,7 +19,8 @@ export class SmpCommandAccess {
         SmpCommandNames.READ_MY_DESIGN,
         SmpCommandNames.SCAN_NODES_BY_TYPES,
         SmpCommandNames.SCAN_TEXT_NODES,
-        SmpCommandNames.EXPORT_NODE_AS_IMAGE
+        SmpCommandNames.EXPORT_NODE_AS_IMAGE,
+        SmpCommandNames.EXPORT_NODES_AS_SVG
     ]);
 
     // ───────────────────────────────

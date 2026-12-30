@@ -63,16 +63,19 @@ export class SmpNodeEditor {
   static async exportNodeAsImage(params?: SmpPluginTypes.ExportImageParams) {
     const { nodeId, scale = 1 } = params ?? {};
     invariant(nodeId, "Missing nodeId parameter");
-    const format = SMP_DEFAULT_EXPORT_FORMAT;
+    const format = params?.format ?? SMP_DEFAULT_EXPORT_FORMAT;
+    const mimeType = SMP_EXPORT_MIME_TYPES.get(format);
+    invariant(mimeType, `Unsupported export format: ${format}`);
     const node = await SmpNodeResolver.requireExportableNode(nodeId);
 
     try {
-      const settings: ExportSettings = {
-        format,
-        constraint: { type: "SCALE", value: scale },
-      };
+      if (format === "SVG") {
+        const svg = await node.exportAsync({ format: "SVG_STRING" });
+        return { nodeId, format, scale, mimeType, svg };
+      }
+
+      const settings = this._buildExportSettings(format, scale);
       const bytes = await node.exportAsync(settings);
-      const mimeType = SMP_EXPORT_MIME_TYPES.get(format) ?? "application/octet-stream";
 
       return {
         nodeId,
@@ -84,6 +87,29 @@ export class SmpNodeEditor {
     } catch (error) {
       throw new Error(`Error exporting node as image: ${SmpPluginUtils.toErrorMessage(error)}`);
     }
+  }
+
+  static async exportNodesAsSvg(nodeIds: string[]) {
+    const results: SmpPluginTypes.ExportSvgEntry[] = [];
+    let successCount = 0;
+
+    for (const nodeId of nodeIds) {
+      try {
+        const node = await SmpNodeResolver.requireExportableNode(nodeId);
+        const svg = await node.exportAsync({ format: "SVG_STRING" });
+        results.push({ nodeId, name: node.name, svg });
+        successCount += 1;
+      } catch (error) {
+        results.push({ nodeId, error: SmpPluginUtils.toErrorMessage(error) });
+      }
+    }
+
+    return {
+      totalCount: nodeIds.length,
+      successCount,
+      errorCount: nodeIds.length - successCount,
+      results,
+    };
   }
 
   static async getSourceInstanceData(
@@ -353,6 +379,15 @@ export class SmpNodeEditor {
   private static _absolutePosition(node: BaseNode): { x: number; y: number } | undefined {
     if (!("absoluteTransform" in node)) return undefined;
     return { x: node.absoluteTransform[0][2], y: node.absoluteTransform[1][2] };
+  }
+
+  private static _buildExportSettings(
+    format: Exclude<SmpPluginTypes.ExportFormat, "SVG">,
+    scale: number,
+  ): ExportSettings {
+    return format === "PDF"
+      ? { format: "PDF" }
+      : { format, constraint: { type: "SCALE", value: scale } };
   }
 
   private static _applyCharacters(

@@ -22,6 +22,7 @@ export const SMP_FIGMA_COMMANDS = {
     GET_INSTANCE_OVERRIDES: "get_instance_overrides",
     SET_INSTANCE_OVERRIDES: "set_instance_overrides",
     EXPORT_NODE_AS_IMAGE: "export_node_as_image",
+    EXPORT_NODES_AS_SVG: "export_nodes_as_svg",
     SET_CORNER_RADIUS: "set_corner_radius",
     CLONE_NODE: "clone_node",
     SET_TEXT_CONTENT: "set_text_content",

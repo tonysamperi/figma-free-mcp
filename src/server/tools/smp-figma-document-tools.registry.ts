@@ -185,18 +185,30 @@ export function smpRegisterDocumentTools(server: McpServer, dependencies: SmpMcp
         },
         async ({nodeId, format, scale}) => {
             try {
+                const resolvedFormat = format || "PNG";
                 const result = await sendCommandToFigma("export_node_as_image", {
                     nodeId,
-                    format: format || "PNG",
+                    format: resolvedFormat,
                     scale: scale || 1
                 });
-                const typedResult = result as { imageData: string; mimeType: string };
-    
+                const typedResult = result as { imageData?: string; mimeType?: string; svg?: string };
+
+                if (resolvedFormat === "SVG") {
+                    return {
+                        content: [
+                            {
+                                type: "text",
+                                text: typedResult.svg ?? ""
+                            }
+                        ]
+                    };
+                }
+
                 return {
                     content: [
                         {
                             type: "image",
-                            data: typedResult.imageData,
+                            data: typedResult.imageData ?? "",
                             mimeType: typedResult.mimeType || "image/png"
                         }
                     ]
@@ -209,6 +221,38 @@ export function smpRegisterDocumentTools(server: McpServer, dependencies: SmpMcp
                             type: "text",
                             text: `Error exporting node as image: ${error instanceof Error ? error.message : String(error)
                             }`
+                        }
+                    ]
+                };
+            }
+        }
+    );
+
+    // Export Nodes as SVG Tool
+    server.tool(
+        "export_nodes_as_svg",
+        "Export one or more nodes as SVG markup from Figma in bulk",
+        {
+            nodeIds: z.array(z.string().min(1)).min(1).describe("Array of node IDs to export as SVG")
+        },
+        async ({nodeIds}) => {
+            try {
+                const result = await sendCommandToFigma("export_nodes_as_svg", {nodeIds});
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: JSON.stringify(result)
+                        }
+                    ]
+                };
+            }
+            catch (error) {
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: `Error exporting nodes as SVG: ${error instanceof Error ? error.message : String(error)}`
                         }
                     ]
                 };

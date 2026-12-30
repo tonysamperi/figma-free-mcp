@@ -187,8 +187,18 @@ export namespace SmpPluginTypes {
     componentId: string;
   }
 
+  export type ExportFormat = "PNG" | "JPG" | "SVG" | "PDF";
+
   export interface ExportImageParams extends NodeParams {
+    format?: ExportFormat;
     scale?: number;
+  }
+
+  export interface ExportSvgEntry {
+    nodeId: string;
+    name?: string;
+    svg?: string;
+    error?: string;
   }
 
   export interface ScanTextNodesParams extends NodeParams {
@@ -332,6 +342,7 @@ export namespace SmpPluginTypes {
     targetNodeIds?: string[];
     connectorId?: string;
     connections?: ConnectionEntry[];
+    format?: ExportFormat;
     scale?: number;
     index?: number;
     svg?: string;

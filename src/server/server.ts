@@ -684,6 +684,9 @@ type CommandParams = {
         format?: "PNG" | "JPG" | "SVG" | "PDF";
         scale?: number;
     };
+    export_nodes_as_svg: {
+        nodeIds: string[];
+    };
     execute_code: {
         code: string;
     };

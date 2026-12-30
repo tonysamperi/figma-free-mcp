@@ -58,7 +58,12 @@ export class SmpFigmaPlugin {
             [SmpCommandNames.CREATE_TEXT, (p) => SmpNodeCreator.createText(params(p) as SmpPluginTypes.TextParams)],
             [SmpCommandNames.DELETE_MULTIPLE_NODES, (p) => SmpBatchOperations.deleteMultipleNodes(params(p))],
             [SmpCommandNames.DELETE_NODE, (p) => SmpNodeEditor.deleteNode({nodeId: params(p).nodeId ?? ""})],
-            [SmpCommandNames.EXPORT_NODE_AS_IMAGE, (p) => SmpNodeEditor.exportNodeAsImage({nodeId: params(p).nodeId ?? "", scale: params(p).scale})],
+            [SmpCommandNames.EXPORT_NODE_AS_IMAGE, (p) => SmpNodeEditor.exportNodeAsImage({
+                nodeId: params(p).nodeId ?? "",
+                format: params(p).format,
+                scale: params(p).scale
+            })],
+            [SmpCommandNames.EXPORT_NODES_AS_SVG, (p) => SmpNodeEditor.exportNodesAsSvg(this._requireNodeIds(params(p)))],
             [SmpCommandNames.GET_ANNOTATIONS, (p) => SmpNodeInspector.getAnnotations({
                 nodeId: params(p).nodeId,
                 includeCategories: params(p).includeCategories

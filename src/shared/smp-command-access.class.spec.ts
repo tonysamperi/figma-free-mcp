@@ -8,6 +8,8 @@ import {SmpCommandAccess} from "./smp-command-access.class.js";
 describe("SmpCommandAccess", () => {
     it("allows read-only commands for R sessions", () => {
         assert.equal(SmpCommandAccess.isAllowed(SmpCommandNames.GET_SELECTION, SmpAccess.ROLES.READ_ONLY), true);
+        assert.equal(SmpCommandAccess.isAllowed(SmpCommandNames.EXPORT_NODE_AS_IMAGE, SmpAccess.ROLES.READ_ONLY), true);
+        assert.equal(SmpCommandAccess.isAllowed(SmpCommandNames.EXPORT_NODES_AS_SVG, SmpAccess.ROLES.READ_ONLY), true);
     });
 
     it("blocks editing commands for R sessions", () => {
