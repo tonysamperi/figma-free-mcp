@@ -76,7 +76,44 @@ function createUiHarness() {
     const parentMessages: unknown[] = [];
     const websocketUrls: string[] = [];
     const sockets: FakeWebSocket[] = [];
-    const window = {location: {search: ""}} as {
+    const playedTones: Array<{ frequency: number; type: string }> = [];
+    class FakeAudioContext {
+        currentTime = 0;
+        state = "running";
+        destination = {};
+
+        resume(): Promise<void> {
+            return Promise.resolve();
+        }
+
+        createOscillator() {
+            const oscillator = {
+                type: "sine",
+                frequency: {
+                    setValueAtTime: (frequency: number) => {
+                        playedTones.push({frequency, type: oscillator.type});
+                    }
+                },
+                connect: () => {},
+                start: () => {},
+                stop: () => {}
+            };
+            return oscillator;
+        }
+
+        createGain() {
+            return {
+                gain: {
+                    setValueAtTime: () => {},
+                    linearRampToValueAtTime: () => {},
+                    exponentialRampToValueAtTime: () => {}
+                },
+                connect: () => {}
+            };
+        }
+    }
+    const window = {location: {search: ""}, AudioContext: FakeAudioContext} as {
+        AudioContext: typeof FakeAudioContext;
         location: { search: string };
         onmessage?: (event: { data: { pluginMessage?: Record<string, unknown> } }) => void;
     };
@@ -85,11 +122,16 @@ function createUiHarness() {
         readonly readyState = 1;
         readonly sentMessages: Record<string, unknown>[] = [];
         onopen?: () => void;
+        onclose?: () => void;
         onmessage?: (event: { data: string }) => void;
 
         constructor(url: string) {
             websocketUrls.push(url);
             sockets.push(this);
+        }
+
+        close(): void {
+            this.onclose?.();
         }
 
         send(message: string): void {
@@ -119,7 +161,7 @@ function createUiHarness() {
         window,
         WebSocket: websocket
     });
-    return {elements, parentMessages, sockets, websocketUrls, window};
+    return {elements, parentMessages, playedTones, sockets, websocketUrls, window};
 }
 
 function initialiseUi(harness: ReturnType<typeof createUiHarness>): void {
@@ -198,5 +240,35 @@ describe("Figma plugin UI", () => {
         if (pendingList && approveButton) pendingList.trigger("click", approveButton);
         assert.deepEqual(socket?.sentMessages.at(-1), {type: "access_decision", requestId: "request-1", approved: true});
         assert.equal(harness.elements.get("pending-count")?.textContent, "0");
+    });
+
+    it("plays sounds for key events and respects the persisted mute toggle", () => {
+        const harness = createUiHarness();
+        initialiseUi(harness);
+        const socket = connectRelay(harness);
+        assert.equal(harness.playedTones.length, 2);
+
+        socket?.receive({type: "access_request", requestId: "request-2", clientName: "Cursor"});
+        assert.equal(harness.playedTones.length, 4);
+
+        socket?.receive({type: "access_request", requestId: "request-2", clientName: "Cursor"});
+        assert.equal(harness.playedTones.length, 4);
+
+        socket?.receive({type: "sessions_updated", sessions: [{id: "session-1", clientName: "Cursor", role: "R"}]});
+        const sessionsList = harness.elements.get("sessions-list");
+        const revokeButton = sessionsList?.children[0]?.children[2];
+        if (sessionsList && revokeButton) sessionsList.trigger("click", revokeButton);
+        assert.equal(harness.playedTones.length, 6);
+
+        const soundToggle = harness.elements.get("btn-sound-toggle");
+        soundToggle?.trigger("click");
+        assert.equal(soundToggle?.attributes.get("aria-pressed"), "true");
+        assert.equal(soundToggle?.classList.contains("muted"), true);
+        assert.deepEqual(JSON.parse(JSON.stringify(harness.parentMessages.at(-1))), {
+            pluginMessage: {type: "update-settings", soundsEnabled: false}
+        });
+
+        harness.elements.get("btn-connect")?.trigger("click");
+        assert.equal(harness.playedTones.length, 6);
     });
 });

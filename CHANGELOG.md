@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.0] - 2026-12-30
+
+### Added
+- Added synthesised Web Audio notification sounds in the plugin UI for connection, disconnection, new access requests and session revocations.
+- Added a persistent mute toggle button in the plugin header (stored in `clientStorage` via `soundsEnabled`).
+
 ## [1.3.0] - 2026-12-30
 
 ### Added

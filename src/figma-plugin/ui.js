@@ -9,7 +9,9 @@ const state = {
     initialized: false,
     pendingConnectionPort: null,
     pendingAccessRequests: new Map(),
-    sessions: []
+    sessions: [],
+    soundsEnabled: true,
+    audioContext: null
 };
 
 const portInput = document.getElementById("port");
@@ -38,6 +40,7 @@ const progressStatus = document.getElementById("progress-status");
 const progressPercentage = document.getElementById("progress-percentage");
 const homeScreen = document.getElementById("home-screen");
 const accessManagerButton = document.getElementById("btn-access-manager");
+const soundToggleButton = document.getElementById("btn-sound-toggle");
 const closeAccessManagerButton = document.getElementById("btn-close-access-manager");
 const connectedCount = document.getElementById("connected-count");
 const pendingCount = document.getElementById("pending-count");
@@ -53,6 +56,63 @@ const sessionRoleActions = {
         icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7" r="3.5"/><path d="M17 11h5m-2.5-2.5v5"/></svg>'
     }
 };
+const soundPatterns = {
+    connected: [
+        {frequency: 523.25, duration: 0.09, delay: 0, gain: 0.07, type: "sine"},
+        {frequency: 659.25, duration: 0.14, delay: 0.08, gain: 0.08, type: "sine"}
+    ],
+    disconnected: [
+        {frequency: 440, duration: 0.1, delay: 0, gain: 0.06, type: "sine"},
+        {frequency: 329.63, duration: 0.16, delay: 0.09, gain: 0.06, type: "sine"}
+    ],
+    access_request: [
+        {frequency: 783.99, duration: 0.08, delay: 0, gain: 0.08, type: "triangle"},
+        {frequency: 987.77, duration: 0.12, delay: 0.1, gain: 0.08, type: "triangle"}
+    ],
+    revoke: [
+        {frequency: 349.23, duration: 0.08, delay: 0, gain: 0.07, type: "triangle"},
+        {frequency: 261.63, duration: 0.14, delay: 0.08, gain: 0.07, type: "triangle"}
+    ]
+};
+
+function ensureAudioContext() {
+    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextCtor) return null;
+    if (!state.audioContext) state.audioContext = new AudioContextCtor();
+    if (state.audioContext.state === "suspended") state.audioContext.resume().catch(() => {});
+    return state.audioContext;
+}
+
+function playSound(eventName) {
+    if (!state.soundsEnabled) return;
+    const tones = soundPatterns[eventName];
+    const audioContext = ensureAudioContext();
+    if (!tones || !audioContext) return;
+    const baseTime = audioContext.currentTime;
+    tones.forEach(tone => {
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        const startTime = baseTime + tone.delay;
+        oscillator.type = tone.type;
+        oscillator.frequency.setValueAtTime(tone.frequency, startTime);
+        gainNode.gain.setValueAtTime(0.0001, startTime);
+        gainNode.gain.linearRampToValueAtTime(tone.gain, startTime + 0.012);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, startTime + tone.duration);
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        oscillator.start(startTime);
+        oscillator.stop(startTime + tone.duration + 0.02);
+    });
+}
+
+function updateSoundToggleUI() {
+    const isMuted = !state.soundsEnabled;
+    const label = isMuted ? "Unmute notification sounds" : "Mute notification sounds";
+    soundToggleButton.classList.toggle("muted", isMuted);
+    soundToggleButton.setAttribute("aria-pressed", String(isMuted));
+    soundToggleButton.setAttribute("aria-label", label);
+    soundToggleButton.title = label;
+}
 
 function updateConnectionStatus(isConnected) {
     state.connected = isConnected;
@@ -126,7 +186,10 @@ async function connectToServer(port) {
             state.sessions = [];
             renderAccessManager();
             updateConnectionStatus(false);
-            if (wasConnected) updateConnectionMessage("Relay connection closed.", true);
+            if (wasConnected) {
+                playSound("disconnected");
+                updateConnectionMessage("Relay connection closed.", true);
+            }
             if (wasConnecting) updateConnectionMessage("Relay closed before registration completed.", true);
         };
 
@@ -143,6 +206,7 @@ async function connectToServer(port) {
 }
 
 function disconnectFromServer(message = "Disconnected.", isError = false) {
+    const wasConnected = state.connected;
     const socket = state.socket;
     state.socket = null;
     socket?.close();
@@ -152,6 +216,7 @@ function disconnectFromServer(message = "Disconnected.", isError = false) {
     renderAccessManager();
     updateConnectionStatus(false);
     updateConnectionMessage(message, isError);
+    if (wasConnected) playSound("disconnected");
 }
 
 function sendRelayMessage(message) {
@@ -164,12 +229,15 @@ function handleSocketMessage(data) {
     if (data.type === "plugin_registered") {
         updateConnectionStatus(true);
         updateConnectionMessage("Connected to the FigmaFreeMCP relay.");
+        playSound("connected");
         sendRelayMessage({type: "list_sessions"});
         return;
     }
     if (data.type === "access_request") {
+        const isNewRequest = !state.pendingAccessRequests.has(data.requestId);
         state.pendingAccessRequests.set(data.requestId, data.clientName);
         renderAccessManager();
+        if (isNewRequest) playSound("access_request");
         return;
     }
     if (data.type === "access_resolved") {
@@ -269,6 +337,15 @@ function renderAccessManager() {
     if (!state.sessions.length) sessionsList.innerHTML = "<li class=\"empty-state\">No active sessions</li>";
 }
 
+soundToggleButton.addEventListener("click", () => {
+    state.soundsEnabled = !state.soundsEnabled;
+    updateSoundToggleUI();
+    ensureAudioContext();
+    parent.postMessage({
+        pluginMessage: {type: "update-settings", soundsEnabled: state.soundsEnabled}
+    }, "*");
+});
+
 accessManagerButton.addEventListener("click", () => {
     renderAccessManager();
     setAccessManagerVisible(true);
@@ -290,7 +367,10 @@ sessionsList.addEventListener("click", event => {
     const button = event.target.closest("button");
     const sessionId = button?.dataset.sessionId;
     if (!button || !sessionId) return;
-    if (button.dataset.action === "revoke") sendRelayMessage({type: "revoke_session", sessionId});
+    if (button.dataset.action === "revoke") {
+        playSound("revoke");
+        sendRelayMessage({type: "revoke_session", sessionId});
+    }
     if (button.dataset.action === "role" && !button.disabled && button.dataset.role) {
         sendRelayMessage({type: "set_session_role", sessionId, role: button.dataset.role});
     }
@@ -325,6 +405,7 @@ document.getElementById("port-form").addEventListener("submit", (event) => {
 });
 
 connectButton.addEventListener("click", () => {
+    ensureAudioContext();
     if (state.connected) {
         disconnectFromServer();
     }
@@ -385,11 +466,13 @@ window.onmessage = (event) => {
     switch (message.type) {
         case "init-settings":
             state.serverPort = message.settings.serverPort || 3055;
+            state.soundsEnabled = typeof message.settings.soundsEnabled === "boolean" ? message.settings.soundsEnabled : true;
             state.documentId = message.settings.documentId;
             state.documentName = message.settings.documentName || "Figma document";
             state.initialized = true;
             portInput.value = state.serverPort;
             portDisplay.textContent = String(state.serverPort);
+            updateSoundToggleUI();
             if (state.connected) {
                 updateConnectionStatus(true);
             }

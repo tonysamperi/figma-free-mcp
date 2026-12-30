@@ -66,7 +66,7 @@ export namespace SmpPluginTypes {
 
   export type PluginUiMessage =
     | { type: "request-settings" }
-    | { type: "update-settings"; serverPort?: number }
+    | { type: "update-settings"; serverPort?: number; soundsEnabled?: boolean }
     | { type: "notify"; message: string }
     | { type: "close-plugin" }
     | { type: "execute-command"; id: string; command: string; accessRole: SmpAccess.Role; params?: CommandParams };

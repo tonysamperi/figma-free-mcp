@@ -37,11 +37,11 @@ export class SmpFigmaPlugin {
     // ───────────────────────────────
     // 🟥 PRIVATE STATIC METHODS
     // ───────────────────────────────
-    private static _createState(): { documentId: string; documentName: string; serverPort: number } {
+    private static _createState(): { documentId: string; documentName: string; serverPort: number; soundsEnabled: boolean } {
         const savedDocumentId = figma.root.getPluginData(SMP_DOCUMENT_ID_PLUGIN_DATA_KEY);
         const documentId = SmpPluginUtils.resolveDocumentId(savedDocumentId);
         if (documentId !== savedDocumentId) figma.root.setPluginData(SMP_DOCUMENT_ID_PLUGIN_DATA_KEY, documentId);
-        return {documentId, documentName: figma.root.name, serverPort: SMP_DEFAULT_PORT};
+        return {documentId, documentName: figma.root.name, serverPort: SMP_DEFAULT_PORT, soundsEnabled: !0};
     }
 
     private static _getCommands(): Map<SmpCommandNames, (params: SmpPluginTypes.CommandParams) => Promise<unknown>> {
@@ -155,10 +155,13 @@ export class SmpFigmaPlugin {
     private static async _initializeSettings(): Promise<void> {
         try {
             const savedSettings = (await figma.clientStorage.getAsync("settings")) as
-                | { serverPort?: number }
+                | { serverPort?: number; soundsEnabled?: boolean }
                 | undefined;
             if (savedSettings?.serverPort) {
                 this._state.serverPort = savedSettings.serverPort;
+            }
+            if (typeof savedSettings?.soundsEnabled === "boolean") {
+                this._state.soundsEnabled = savedSettings.soundsEnabled;
             }
         }
         catch (error) {
@@ -171,6 +174,7 @@ export class SmpFigmaPlugin {
             type: "init-settings",
             settings: {
                 serverPort: this._state.serverPort,
+                soundsEnabled: this._state.soundsEnabled,
                 documentId: this._state.documentId,
                 documentName: this._state.documentName
             }
@@ -209,6 +213,12 @@ export class SmpFigmaPlugin {
         if (message.serverPort) {
             this._state.serverPort = message.serverPort;
         }
-        await figma.clientStorage.setAsync("settings", {serverPort: this._state.serverPort});
+        if (typeof message.soundsEnabled === "boolean") {
+            this._state.soundsEnabled = message.soundsEnabled;
+        }
+        await figma.clientStorage.setAsync("settings", {
+            serverPort: this._state.serverPort,
+            soundsEnabled: this._state.soundsEnabled
+        });
     }
 }
