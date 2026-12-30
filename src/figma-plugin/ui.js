@@ -42,8 +42,16 @@ const closeAccessManagerButton = document.getElementById("btn-close-access-manag
 const connectedCount = document.getElementById("connected-count");
 const pendingCount = document.getElementById("pending-count");
 const sessionRoleActions = {
-    RW: {label: "Already has write access", disabled: true},
-    R: {label: "Grant write access", disabled: false}
+    RW: {
+        label: "Set read-only",
+        nextRole: "R",
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7" r="3.5"/><path d="M17 11h5"/></svg>'
+    },
+    R: {
+        label: "Grant write access",
+        nextRole: "RW",
+        icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7" r="3.5"/><path d="M17 11h5m-2.5-2.5v5"/></svg>'
+    }
 };
 
 function updateConnectionStatus(isConnected) {
@@ -250,8 +258,8 @@ function renderAccessManager() {
         const label = document.createElement("span");
         label.textContent = `${session.clientName} · ${session.role}`;
         const roleAction = sessionRoleActions[session.role];
-        const roleButton = createIconButton("role", session.id, roleAction.label,
-            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7" r="3.5"/><path d="M17 11h5m-2.5-2.5v5"/></svg>', roleAction.disabled);
+        const roleButton = createIconButton("role", session.id, roleAction.label, roleAction.icon);
+        roleButton.setAttribute("data-role", roleAction.nextRole);
         const revokeButton = createIconButton("revoke", session.id, "Revoke access",
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>');
         item.append(label, roleButton, revokeButton);
@@ -283,8 +291,8 @@ sessionsList.addEventListener("click", event => {
     const sessionId = button?.dataset.sessionId;
     if (!button || !sessionId) return;
     if (button.dataset.action === "revoke") sendRelayMessage({type: "revoke_session", sessionId});
-    if (button.dataset.action === "role" && !button.disabled) {
-        sendRelayMessage({type: "set_session_role", sessionId, role: "RW"});
+    if (button.dataset.action === "role" && !button.disabled && button.dataset.role) {
+        sendRelayMessage({type: "set_session_role", sessionId, role: button.dataset.role});
     }
 });
 

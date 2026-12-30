@@ -178,14 +178,16 @@ describe("Figma plugin UI", () => {
 
         const sessionsList = harness.elements.get("sessions-list");
         const [rwSession, readOnlySession] = sessionsList?.children ?? [];
-        const disabledRoleButton = rwSession?.children[1];
+        const downgradeButton = rwSession?.children[1];
         const grantButton = readOnlySession?.children[1];
         const revokeButton = readOnlySession?.children[2];
-        assert.equal(disabledRoleButton?.disabled, true);
+        assert.equal(downgradeButton?.disabled, false);
+        assert.equal(downgradeButton?.attributes.get("aria-label"), "Set read-only");
         assert.equal(grantButton?.disabled, false);
+        assert.equal(grantButton?.attributes.get("aria-label"), "Grant write access");
         assert.equal(revokeButton?.attributes.get("aria-label"), "Revoke access");
-        if (sessionsList && disabledRoleButton) sessionsList.trigger("click", disabledRoleButton);
-        assert.deepEqual(socket?.sentMessages.at(-1), {type: "list_sessions"});
+        if (sessionsList && downgradeButton) sessionsList.trigger("click", downgradeButton);
+        assert.deepEqual(socket?.sentMessages.at(-1), {type: "set_session_role", sessionId: "session-rw", role: "R"});
         if (sessionsList && grantButton) sessionsList.trigger("click", grantButton);
         assert.deepEqual(socket?.sentMessages.at(-1), {type: "set_session_role", sessionId: "session-r", role: "RW"});
         if (sessionsList && revokeButton) sessionsList.trigger("click", revokeButton);
