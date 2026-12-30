@@ -20,7 +20,8 @@ export class SmpCommandAccess {
         SmpCommandNames.SCAN_NODES_BY_TYPES,
         SmpCommandNames.SCAN_TEXT_NODES,
         SmpCommandNames.EXPORT_NODE_AS_IMAGE,
-        SmpCommandNames.EXPORT_NODES_AS_SVG
+        SmpCommandNames.EXPORT_NODES_AS_SVG,
+        SmpCommandNames.FIND_COMPONENT
     ]);
 
     // ───────────────────────────────

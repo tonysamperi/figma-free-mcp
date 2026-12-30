@@ -64,6 +64,10 @@ export class SmpFigmaPlugin {
                 scale: params(p).scale
             })],
             [SmpCommandNames.EXPORT_NODES_AS_SVG, (p) => SmpNodeEditor.exportNodesAsSvg(this._requireNodeIds(params(p)))],
+            [SmpCommandNames.FIND_COMPONENT, (p) => SmpNodeInspector.findComponent({
+                query: params(p).query,
+                limit: params(p).limit
+            })],
             [SmpCommandNames.GET_ANNOTATIONS, (p) => SmpNodeInspector.getAnnotations({
                 nodeId: params(p).nodeId,
                 includeCategories: params(p).includeCategories
@@ -90,6 +94,11 @@ export class SmpFigmaPlugin {
             [SmpCommandNames.SET_FOCUS, (p) => SmpNodeEditor.setFocus({nodeId: params(p).nodeId ?? ""})],
             [SmpCommandNames.SET_IMAGE_FILL, (p) => SmpNodeEditor.setImageFill(params(p) as SmpPluginTypes.ImageFillParams)],
             [SmpCommandNames.SET_INSTANCE_OVERRIDES, (p) => this._setInstanceOverrides(params(p))],
+            [SmpCommandNames.SET_INSTANCE_PROPERTIES, (p) => SmpNodeEditor.setInstanceProperties({
+                instanceNodeId: params(p).instanceNodeId ?? "",
+                properties: params(p).componentProperties ?? {},
+                dryRun: params(p).dryRun
+            })],
             [SmpCommandNames.SET_ITEM_SPACING, (p) => SmpAutoLayout.setItemSpacing(params(p) as SmpPluginTypes.ItemSpacingParams)],
             [SmpCommandNames.SET_LAYOUT_MODE, (p) => SmpAutoLayout.setLayoutMode(params(p) as SmpPluginTypes.LayoutModeParams)],
             [SmpCommandNames.SET_LAYOUT_SIZING, (p) => SmpAutoLayout.setLayoutSizing(params(p) as SmpPluginTypes.LayoutSizingParams)],

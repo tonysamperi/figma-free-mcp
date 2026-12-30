@@ -101,4 +101,95 @@ describe("SmpNodeEditor exports", () => {
             ]
         });
     });
+
+    it("previews and applies instance property changes with dryRun support", async () => {
+        let applied: Record<string, string | boolean> | null = null;
+        mockFigma(new Map([
+            ["10:1", {
+                id: "10:1",
+                name: "Button",
+                type: "INSTANCE",
+                componentProperties: {
+                    State: {type: "VARIANT", value: "Default"},
+                    Disabled: {type: "BOOLEAN", value: false}
+                },
+                setProperties: (props: Record<string, string | boolean>) => {
+                    applied = props;
+                }
+            } as unknown as FakeNode]
+        ]));
+
+        const preview = await SmpNodeEditor.setInstanceProperties({
+            instanceNodeId: "10:1",
+            properties: {State: "Hover", Disabled: false},
+            dryRun: true
+        });
+        assert.equal(applied, null);
+        assert.deepEqual(preview, {
+            dryRun: true,
+            instanceId: "10:1",
+            instanceName: "Button",
+            changes: [
+                {property: "State", from: "Default", to: "Hover", changed: true},
+                {property: "Disabled", from: false, to: false, changed: false}
+            ],
+            wouldApplyCount: 1
+        });
+
+        const result = await SmpNodeEditor.setInstanceProperties({
+            instanceNodeId: "10:1",
+            properties: {State: "Hover", Disabled: false}
+        });
+        assert.deepEqual(applied, {State: "Hover", Disabled: false});
+        assert.equal(result.dryRun, false);
+        assert.equal(result.appliedCount, 1);
+
+        await assert.rejects(
+            () => SmpNodeEditor.setInstanceProperties({instanceNodeId: "10:1", properties: {Unknown: "X"}}),
+            /Unknown property "Unknown"/
+        );
+    });
+
+    it("previews and executes swapInstanceComponent with dryRun support", async () => {
+        let swappedTo: string | null = null;
+        const target = {id: "20:2", name: "Icon/B", type: "COMPONENT"} as FakeNode;
+        const instance = {
+            id: "20:1",
+            name: "Icon",
+            type: "INSTANCE",
+            getMainComponentAsync: async () => ({id: "20:0", name: "Icon/A"}),
+            swapComponent: (component: FakeNode) => {
+                swappedTo = component.id;
+            }
+        } as unknown as FakeNode;
+        mockFigma(new Map([
+            ["20:1", instance],
+            ["20:2", target]
+        ]));
+
+        const preview = await SmpNodeEditor.swapInstanceComponent({
+            instanceNodeId: "20:1",
+            componentId: "20:2",
+            dryRun: true
+        });
+        assert.equal(swappedTo, null);
+        assert.deepEqual(preview, {
+            dryRun: true,
+            instanceId: "20:1",
+            instanceName: "Icon",
+            componentId: "20:2",
+            componentName: "Icon/B",
+            fromComponent: {id: "20:0", name: "Icon/A"},
+            toComponent: {id: "20:2", name: "Icon/B"},
+            wouldSwap: true
+        });
+
+        const applied = await SmpNodeEditor.swapInstanceComponent({
+            instanceNodeId: "20:1",
+            componentId: "20:2"
+        });
+        assert.equal(swappedTo, "20:2");
+        assert.equal(applied.dryRun, false);
+        assert.equal(applied.wouldSwap, true);
+    });
 });

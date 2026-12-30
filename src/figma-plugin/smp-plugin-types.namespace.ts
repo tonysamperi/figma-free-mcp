@@ -185,6 +185,36 @@ export namespace SmpPluginTypes {
   export interface SwapInstanceComponentParams extends NodeParams {
     instanceNodeId: string;
     componentId: string;
+    dryRun?: boolean;
+  }
+
+  export type InstancePropertyValue = string | boolean;
+
+  export interface SetInstancePropertiesParams {
+    instanceNodeId: string;
+    properties: Record<string, InstancePropertyValue>;
+    dryRun?: boolean;
+  }
+
+  export interface FindComponentParams {
+    query?: string;
+    limit?: number;
+  }
+
+  export interface ComponentPropertySummary {
+    type: string;
+    defaultValue: string | boolean;
+    variantOptions?: string[];
+  }
+
+  export interface FindComponentEntry {
+    id: string;
+    name: string;
+    type: "COMPONENT" | "COMPONENT_SET";
+    key: string | null;
+    pageName: string;
+    propertyDefinitions: Record<string, ComponentPropertySummary>;
+    variants?: Array<{ id: string; name: string; key: string | null }>;
   }
 
   export type ExportFormat = "PNG" | "JPG" | "SVG" | "PDF";
@@ -346,6 +376,10 @@ export namespace SmpPluginTypes {
     scale?: number;
     index?: number;
     svg?: string;
+    dryRun?: boolean;
+    query?: string;
+    limit?: number;
+    componentProperties?: Record<string, InstancePropertyValue>;
   }
 
   export interface ScannedNodeInfo {

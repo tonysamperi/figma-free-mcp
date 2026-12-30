@@ -74,6 +74,29 @@ export class SmpNodeInspector {
     }
   }
 
+  static async findComponent(
+    params?: SmpPluginTypes.FindComponentParams,
+  ): Promise<{ query: string; totalMatches: number; components: SmpPluginTypes.FindComponentEntry[] }> {
+    const query = (params?.query ?? "").trim().toLowerCase();
+    const limit = Math.max(1, params?.limit ?? 50);
+    const matches: SmpPluginTypes.FindComponentEntry[] = [];
+
+    for (const page of figma.root.children) {
+      await page.loadAsync();
+      const candidates = page.findAllWithCriteria({ types: ["COMPONENT_SET", "COMPONENT"] });
+      for (const node of candidates) {
+        if (query && !node.name.toLowerCase().includes(query)) continue;
+        matches.push(this._toFindComponentEntry(node, page.name));
+      }
+    }
+
+    return {
+      query: params?.query ?? "",
+      totalMatches: matches.length,
+      components: matches.slice(0, limit),
+    };
+  }
+
   static async getLocalComponents(
     params?: SmpPluginTypes.LocalComponentsParams,
   ): Promise<{ count: number; components: Array<{ id: string; name: string; key: string | null }> }> {
@@ -214,6 +237,47 @@ export class SmpNodeInspector {
   // ───────────────────────────────
   // 🟥 PRIVATE STATIC METHODS
   // ───────────────────────────────
+  private static _extractPropertyDefinitions(
+    node: ComponentNode | ComponentSetNode,
+  ): Record<string, SmpPluginTypes.ComponentPropertySummary> {
+    if (node.type === "COMPONENT" && node.parent?.type === "COMPONENT_SET") {
+      return {};
+    }
+    const definitions: Record<string, SmpPluginTypes.ComponentPropertySummary> = {};
+    const rawDefinitions = node.componentPropertyDefinitions ?? {};
+    for (const [key, def] of Object.entries(rawDefinitions)) {
+      definitions[key] = {
+        type: def.type,
+        defaultValue: def.defaultValue,
+        ...(def.variantOptions ? { variantOptions: [...def.variantOptions] } : {}),
+      };
+    }
+    return definitions;
+  }
+
+  private static _toFindComponentEntry(
+    node: ComponentNode | ComponentSetNode,
+    pageName: string,
+  ): SmpPluginTypes.FindComponentEntry {
+    const base: SmpPluginTypes.FindComponentEntry = {
+      id: node.id,
+      name: node.name,
+      type: node.type,
+      key: "key" in node ? String(node.key) : null,
+      pageName,
+      propertyDefinitions: this._extractPropertyDefinitions(node),
+    };
+    if (node.type === "COMPONENT_SET") {
+      base.variants = node.children
+        .filter((child): child is ComponentNode => child.type === "COMPONENT")
+        .map((child) => ({
+          id: child.id,
+          name: child.name,
+          key: "key" in child ? String(child.key) : null,
+        }));
+    }
+    return base;
+  }
   private static async _collectNodeAnnotations(node: BaseNode, output: Array<{ nodeId: string; annotation: Annotation }>): Promise<void> {
     const annotatable = node as SceneNode & { annotations?: Annotation[]; children?: readonly SceneNode[] };
     if ("annotations" in annotatable && Array.isArray(annotatable.annotations) && annotatable.annotations.length > 0) {

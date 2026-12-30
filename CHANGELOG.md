@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0] - 2026-12-30
+
+### Added
+- Added `find_component` MCP tool (read-only) to search local components and component sets by name with their property definitions and variant lists.
+- Added `set_instance_properties` MCP tool to set variant and component properties on an instance, with validation and `dryRun` preview support.
+- Added `dryRun` preview support to `swap_instance_component` to inspect source/target components before swapping.
+
 ## [1.4.0] - 2026-12-30
 
 ### Added

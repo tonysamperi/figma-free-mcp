@@ -27,6 +27,39 @@ type SmpSetInstanceOverridesResult = {
 export function smpRegisterComponentTools(server: McpServer, dependencies: SmpMcpToolDependencies): void {
     const {sendCommandToFigma} = dependencies;
 
+    // Find Component Tool
+    server.tool(
+        "find_component",
+        "Find local Figma components and component sets by name, including their property definitions and variant options",
+        {
+            query: z.string().optional().describe("Case-insensitive substring to match against component or component set names. Omit to list all."),
+            limit: z.number().int().positive().max(200).optional().describe("Maximum number of matches to return (default 50)")
+        },
+        async ({query, limit}) => {
+            try {
+                const result = await sendCommandToFigma("find_component", {query, limit});
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: JSON.stringify(result)
+                        }
+                    ]
+                };
+            }
+            catch (error) {
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: `Error finding component: ${error instanceof Error ? error.message : String(error)}`
+                        }
+                    ]
+                };
+            }
+        }
+    );
+
     // Get Local Components Tool
     server.tool(
         "get_local_components",
@@ -137,28 +170,24 @@ export function smpRegisterComponentTools(server: McpServer, dependencies: SmpMc
     // Swap Instance Component Tool
     server.tool(
         "swap_instance_component",
-        "Swap a Figma component instance to another local component",
+        "Swap a Figma component instance to another local component. Pass dryRun: true to preview what would change without modifying the document.",
         {
             instanceNodeId: z.string().describe("ID of the component instance to update"),
-            componentId: z.string().describe("ID of the local component to swap to")
+            componentId: z.string().describe("ID of the local component to swap to"),
+            dryRun: z.boolean().optional().describe("When true, returns what would change without swapping the instance")
         },
-        async ({instanceNodeId, componentId}) => {
+        async ({instanceNodeId, componentId, dryRun}) => {
             try {
                 const result = await sendCommandToFigma("swap_instance_component", {
                     instanceNodeId,
-                    componentId
+                    componentId,
+                    dryRun
                 });
-                const typedResult = result as {
-                    instanceName: string;
-                    componentName: string;
-                    instanceId: string;
-                    componentId: string;
-                };
                 return {
                     content: [
                         {
                             type: "text",
-                            text: `Swapped instance "${typedResult.instanceName}" to component "${typedResult.componentName}"`
+                            text: JSON.stringify(result)
                         }
                     ]
                 };
@@ -169,6 +198,44 @@ export function smpRegisterComponentTools(server: McpServer, dependencies: SmpMc
                         {
                             type: "text",
                             text: `Error swapping instance component: ${error instanceof Error ? error.message : String(error)}`
+                        }
+                    ]
+                };
+            }
+        }
+    );
+
+    // Set Instance Properties / Variant Tool
+    server.tool(
+        "set_instance_properties",
+        "Set variant or component properties on a Figma component instance. Pass dryRun: true to preview the exact property changes before writing.",
+        {
+            instanceNodeId: z.string().describe("ID of the component instance to update"),
+            properties: z.record(z.union([z.string(), z.boolean()])).describe("Map of component property names to their target values (e.g. { State: 'Hover', Disabled: true })"),
+            dryRun: z.boolean().optional().describe("When true, returns the diff of what would change without applying it")
+        },
+        async ({instanceNodeId, properties, dryRun}) => {
+            try {
+                const result = await sendCommandToFigma("set_instance_properties", {
+                    instanceNodeId,
+                    componentProperties: properties,
+                    dryRun
+                });
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: JSON.stringify(result)
+                        }
+                    ]
+                };
+            }
+            catch (error) {
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: `Error setting instance properties: ${error instanceof Error ? error.message : String(error)}`
                         }
                     ]
                 };

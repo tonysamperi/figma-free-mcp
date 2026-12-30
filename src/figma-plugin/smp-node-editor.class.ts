@@ -343,8 +343,52 @@ export class SmpNodeEditor {
     }
   }
 
+  static async setInstanceProperties(params?: SmpPluginTypes.SetInstancePropertiesParams) {
+    const { instanceNodeId, properties, dryRun = false } = params ?? {};
+    invariant(instanceNodeId, "Missing instanceNodeId parameter");
+    invariant(properties && typeof properties === "object" && !Array.isArray(properties), "Missing or invalid properties parameter");
+    const entries = Object.entries(properties);
+    invariant(entries.length > 0, "At least one property is required");
+
+    const instance = await SmpNodeResolver.requireInstanceNode(instanceNodeId);
+    const currentProps = instance.componentProperties ?? {};
+    const availableKeys = Object.keys(currentProps);
+    const changes = entries.map(([property, to]) => {
+      invariant(
+        Object.prototype.hasOwnProperty.call(currentProps, property),
+        `Unknown property "${property}" on instance "${instance.name}". Available properties: ${availableKeys.join(", ") || "none"}`,
+      );
+      const from = currentProps[property]?.value;
+      return { property, from, to, changed: from !== to };
+    });
+    const wouldApplyCount = changes.filter((change) => change.changed).length;
+
+    if (dryRun) {
+      return {
+        dryRun: true,
+        instanceId: instance.id,
+        instanceName: instance.name,
+        changes,
+        wouldApplyCount,
+      };
+    }
+
+    try {
+      instance.setProperties(properties);
+      return {
+        dryRun: false,
+        instanceId: instance.id,
+        instanceName: instance.name,
+        changes,
+        appliedCount: wouldApplyCount,
+      };
+    } catch (error) {
+      throw new Error(`Error setting instance properties: ${SmpPluginUtils.toErrorMessage(error)}`);
+    }
+  }
+
   static async swapInstanceComponent(params?: SmpPluginTypes.SwapInstanceComponentParams) {
-    const { instanceNodeId, componentId } = params ?? {};
+    const { instanceNodeId, componentId, dryRun = false } = params ?? {};
     invariant(instanceNodeId, "Missing instanceNodeId parameter");
     invariant(componentId, "Missing componentId parameter");
     const instance = await figma.getNodeByIdAsync(instanceNodeId);
@@ -360,13 +404,37 @@ export class SmpNodeEditor {
       `Node ${componentId} is not a COMPONENT (got type: ${component.type})`,
     );
 
-    try {
-      instance.swapComponent(component);
+    const currentMain = typeof instance.getMainComponentAsync === "function"
+      ? await instance.getMainComponentAsync()
+      : null;
+    const fromComponent = currentMain ? { id: currentMain.id, name: currentMain.name } : null;
+    const toComponent = { id: component.id, name: component.name };
+    const wouldSwap = currentMain?.id !== component.id;
+
+    if (dryRun) {
       return {
+        dryRun: true,
         instanceId: instance.id,
         instanceName: instance.name,
         componentId: component.id,
         componentName: component.name,
+        fromComponent,
+        toComponent,
+        wouldSwap,
+      };
+    }
+
+    try {
+      instance.swapComponent(component);
+      return {
+        dryRun: false,
+        instanceId: instance.id,
+        instanceName: instance.name,
+        componentId: component.id,
+        componentName: component.name,
+        fromComponent,
+        toComponent,
+        wouldSwap,
       };
     } catch (error) {
       throw new Error(`Error swapping instance component: ${SmpPluginUtils.toErrorMessage(error)}`);

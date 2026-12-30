@@ -12,7 +12,7 @@ import {smpRegisterDocumentTools} from "./tools/smp-figma-document-tools.registr
 import {smpRegisterLayoutTools} from "./tools/smp-figma-layout-tools.registry.js";
 import {smpRegisterNodeTools} from "./tools/smp-figma-node-tools.registry.js";
 import {smpRegisterPrototypeTools} from "./tools/smp-figma-prototype-tools.registry.js";
-import pkg from "../../package.json";
+import pkg from "../../package.json" with { type: "json" };
 
 // Custom logging functions that write to stderr instead of stdout to avoid being captured
 const logger = {
@@ -671,6 +671,16 @@ type CommandParams = {
     swap_instance_component: {
         instanceNodeId: string;
         componentId: string;
+        dryRun?: boolean;
+    };
+    find_component: {
+        query?: string;
+        limit?: number;
+    };
+    set_instance_properties: {
+        instanceNodeId: string;
+        properties: Record<string, string | boolean>;
+        dryRun?: boolean;
     };
     get_instance_overrides: {
         instanceNodeId: string | null;
